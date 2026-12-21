@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>О нас — Dog Cake</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Nunito', sans-serif; background-color: #FDFCF7; color: #333; }
+        .about-hero {
+            background: linear-gradient(135deg, #F3F8E4 0%, #D4F57B 100%);
+            border-radius: 28px;
+            padding: 50px;
+            border: 2px solid #5C4A3D;
+            margin-bottom: 40px;
+        }
+        .shiny-title {
+            font-weight: 900;
+            color: #5C4A3D;
+            background: linear-gradient(90deg, #5C4A3D, #A67B5B, #D4F57B, #5C4A3D);
+            background-size: 300% 100%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shine 5s linear infinite;
+        }
+        @keyframes shine {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 300% 50%; }
+        }
+        .photo-box img {
+            width: 100%;
+            border-radius: 24px;
+            border: 5px solid white;
+            box-shadow: 0 15px 35px rgba(92, 74, 61, 0.18);
+            object-fit: cover;
+        }
+        .info-card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(92, 74, 61, 0.08);
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg bg-white border-bottom mb-4 py-3">
+        <div class="container">
+            <a class="navbar-brand fw-bold fs-3" href="/" style="color: #5C4A3D;">
+                <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" style="height: 45px; border-radius: 50%; margin-right: 10px;">
+                Dog Cake
+            </a>
+            <div class="d-flex align-items-center gap-2">
+                <a href="/" class="btn btn-outline-dark rounded-pill">В каталог</a>
+                <a href="/grooming" class="btn btn-outline-dark rounded-pill">Груминг</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mb-5">
+        <div class="about-hero text-center">
+            <h1 class="shiny-title display-5 mb-3">О кондитерской Dog Cake</h1>
+            <p class="lead text-dark fw-semibold">Домашние и дикие животные. Натуральные вкусности для собак и кошек.</p>
+        </div>
+
+        <div class="row align-items-center g-4">
+            <div class="col-lg-6 photo-box">
+                <img src="{{ url_for('static', filename='img/fauna_welcome.jpg') }}" alt="Dog Cake и Фауна">
+            </div>
+            <div class="col-lg-6">
+                <div class="info-card">
+                    <h3 class="fw-bold mb-3" style="color: #5C4A3D;">Наша история</h3>
+                    <p>Мы — кондитерская для собак из Ижевска. Готовим полезные и невероятно вкусные лакомства: торты, маффины и печенье.</p>
+                    <p>Также мы сотрудничаем с клубом <b>«Фауна»</b> — вместе проводим выставки, груминг и поддерживаем владельцев собак.</p>
+                    <hr>
+                    <p class="mb-1"><i class="bi bi-telephone-fill me-2"></i><b>+7 922 506 68 24</b></p>
+                    <p class="mb-1"><i class="bi bi-geo-alt-fill me-2"></i>г. Ижевск</p>
+                    <p class="mb-3"><i class="bi bi-clock-fill me-2"></i>Ежедневно с 10:00 до 20:00</p>
+                    <a href="https://vk.com/dogcake" target="_blank" class="btn btn-dark rounded-pill px-4 me-2">Мы ВКонтакте</a>
+                    <a href="https://vk.com/fauna_izhevsk" target="_blank" class="btn btn-outline-dark rounded-pill px-4">Клуб «Фауна»</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

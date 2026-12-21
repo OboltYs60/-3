@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой профиль — Dog Cake</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Nunito', sans-serif; background-color: #FDFCF7; color: #333; }
+        .profile-card { background: white; border-radius: 20px; padding: 30px; box-shadow: 0 10px 30px rgba(92, 74, 61, 0.08); margin-bottom: 20px; }
+        .pet-card { background: #F8F8F0; border-radius: 15px; padding: 20px; display: flex; gap: 20px; margin-bottom: 15px; align-items: center; }
+        .pet-img { width: 100px; height: 100px; object-fit: cover; border-radius: 50%; border: 3px solid #D4F57B; }
+        .btn-custom { background-color: #D4F57B; color: #5C4A3D; font-weight: 800; border-radius: 15px; padding: 12px; border: 2px solid #5C4A3D; }
+        .btn-custom:hover { background-color: #5C4A3D; color: #D4F57B; }
+        .form-control { border-radius: 10px; border: 1px solid #ddd; padding: 10px; }
+        .order-card, .groom-card { background: #F8F8F0; border-radius: 15px; padding: 15px; margin-bottom: 10px; }
+        .star-filled { color: #F5B301; }
+        .flash-wrap { position: fixed; top: 85px; right: 20px; z-index: 1050; max-width: 360px; }
+    </style>
+</head>
+<body>
+    <div class="flash-wrap">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <nav class="navbar navbar-expand-lg bg-white border-bottom mb-4 py-3">
+        <div class="container">
+            <a class="navbar-brand fw-bold fs-3" href="/" style="color: #5C4A3D;">
+                <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" style="height: 45px; border-radius: 50%; margin-right: 10px;">
+                Dog Cake
+            </a>
+            <div class="d-flex align-items-center">
+                <div class="me-3">
+                    <div class="fw-bold">{{ user.full_name }}</div>
+                    <small class="text-muted">{{ user.phone }}</small>
+                </div>
+                <a href="/" class="btn btn-outline-dark rounded-pill me-2">В каталог</a>
+                <a href="/logout" class="btn btn-outline-dark rounded-pill">Выйти</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="profile-card">
+                    <h3 class="fw-bold mb-4" style="color: #5C4A3D;">Мои питомцы</h3>
+                    {% if pets %}
+                        {% for pet in pets %}
+                        <div class="pet-card">
+                            {% if pet.photo_url %}
+                                <img src="{{ url_for('static', filename=pet.photo_url) }}" class="pet-img" alt="{{ pet.name }}">
+                            {% else %}
+                                <div class="pet-img bg-secondary d-flex align-items-center justify-content-center text-white fw-bold">Нет фото</div>
+                            {% endif %}
+                            <div class="flex-grow-1">
+                                <h5 class="fw-bold m-0">{{ pet.name }} <span class="badge bg-light text-dark small">{{ pet.species }}</span></h5>
+                                {% if pet.breed %}<p class="text-muted m-0 small">Порода: {{ pet.breed }}</p>{% endif %}
+                                <p class="text-muted m-0 small">
+                                    {% if pet.weight_kg %}Вес: {{ pet.weight_kg }} кг{% endif %}
+                                    {% if pet.age_months %} | Возраст: {{ pet.age_months }} мес.{% endif %}
+                                </p>
+                                {% if pet.phone %}
+                                    <p class="text-muted m-0 small"><i class="bi bi-telephone"></i> {{ pet.phone }}</p>
+                                {% endif %}
+                            </div>
+                            <a href="/pet/delete/{{ pet.id }}" class="btn btn-sm btn-outline-danger rounded-pill" onclick="return confirm('Удалить питомца?');">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted">У вас пока нет добавленных питомцев.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="profile-card">
+                    <h3 class="fw-bold mb-4" style="color: #5C4A3D;">Добавить питомца</h3>
+                    <form method="POST" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Кличка</label>
+                            <input type="text" name="name" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Вид</label>
+                            <select name="species" class="form-control">
+                                <option value="Собака">Собака</option>
+                                <option value="Кошка">Кошка</option>
+                                <option value="Другое">Другое</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Порода</label>
+                            <input list="breeds" name="breed" class="form-control">
+                            <datalist id="breeds">
+                                <option value="Корги">
+                                <option value="Лабрадор">
+                                <option value="Хаски">
+                                <option value="Мопс">
+                                <option value="Овчарка">
+                                <option value="Йоркширский терьер">
+                                <option value="Пудель">
+                                <option value="Такса">
+                                <option value="Чихуахуа">
+                                <option value="Бигль">
+                                <option value="Шпиц">
+                                <option value="Доберман">
+                                <option value="Британская короткошёрстная">
+                                <option value="Мейн-кун">
+                                <option value="Сфинкс">
+                                <option value="Немецкая овчарка">
+                                <option value="Золотистый ретривер">
+                                <option value="Французский бульдог">
+                                <option value="Английский бульдог">
+                                <option value="Бордер-колли">
+                                <option value="Ротвейлер">
+                                <option value="Сибирский хаски">
+                                <option value="Алабай">
+                                <option value="Кавказская овчарка">
+                                <option value="Скотч-терьер">
+                                <option value="Вест-хайленд-уайт-терьер">
+                                <option value="Джек-рассел-терьер">
+                                <option value="Померанский шпиц">
+                                <option value="Японский шпиц">
+                                <option value="Китайская хохлатая">
+                                <option value="Абиссинская кошка">
+                                <option value="Бенгальская кошка">
+                                <option value="Шотландская вислоухая">
+                                <option value="Персидская кошка">
+                                <option value="Манчкин">
+                            </datalist>
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="form-label fw-bold">Возраст (мес.)</label>
+                                <input type="number" name="age_months" class="form-control" min="0">
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label fw-bold">Вес (кг)</label>
+                                <input type="number" step="0.1" name="weight_kg" class="form-control" min="0">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Телефон</label>
+                            <input type="tel" name="phone" class="form-control" placeholder="+7 900 000-00-00" value="{{ user.phone }}">
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Фотография питомца</label>
+                            <input type="file" name="photo" class="form-control" accept="image/*">
+                        </div>
+                        <button type="submit" class="btn-custom w-100">Сохранить питомца</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="profile-card mt-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="fw-bold m-0" style="color: #5C4A3D;">Заявки на груминг</h3>
+                <a href="/grooming" class="btn btn-outline-dark rounded-pill">Новая заявка</a>
+            </div>
+            {% if grooming %}
+                {% for g in grooming %}
+                <div class="groom-card">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap">
+                        <div>
+                            <h6 class="fw-bold m-0">{{ g.service }} — {{ g.pet_name }}</h6>
+                            <small class="text-muted">{{ g.slot.strftime('%d.%m.%Y %H:%M') }} (2 часа)</small>
+                            {% if g.breed %}<p class="m-0 small">Порода: {{ g.breed }}</p>{% endif %}
+                            {% if g.phone %}<p class="m-0 small">Телефон: {{ g.phone }}</p>{% endif %}
+                            {% if g.comment %}<p class="m-0 small">Комментарий: {{ g.comment }}</p>{% endif %}
+                            {% if g.admin_comment %}<p class="m-0 small text-danger">Ответ: {{ g.admin_comment }}</p>{% endif %}
+                        </div>
+                        <div class="text-end">
+                            <span class="badge {% if g.status == 'Подтверждена' %}bg-success{% elif g.status == 'Отклонена' %}bg-danger{% elif g.status == 'Завершена' %}bg-primary{% else %}bg-warning text-dark{% endif %} mb-2">{{ g.status }}</span>
+                            {% if g.status == 'Завершена' and not g.review %}
+                                <form method="POST" action="/review/{{ g.id }}" class="mt-2" style="min-width: 260px;">
+                                    <div class="mb-2">
+                                        <label class="form-label fw-bold small">Оценка</label>
+                                        <select name="rating" class="form-select form-select-sm" required>
+                                            <option value="5">5</option>
+                                            <option value="4">4</option>
+                                            <option value="3">3</option>
+                                            <option value="2">2</option>
+                                            <option value="1">1</option>
+                                        </select>
+                                    </div>
+                                    <textarea name="text" class="form-control form-control-sm mb-2" rows="2"></textarea>
+                                    <button type="submit" class="btn btn-sm btn-dark rounded-pill w-100">Оставить отзыв</button>
+                                </form>
+                            {% elif g.review %}
+                                <p class="small text-success mb-0">Отзыв оставлен: {{ g.review.rating }} / 5</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted mb-0">Заявок пока нет.</p>
+            {% endif %}
+        </div>
+
+        <div class="profile-card mt-4">
+            <h3 class="fw-bold mb-4" style="color: #5C4A3D;">История заказов</h3>
+            {% if orders %}
+                {% for order in orders %}
+                <div class="order-card">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap">
+                        <div>
+                            <h5 class="fw-bold m-0">Заказ №{{ order.id }}</h5>
+                            <small class="text-muted">{{ order.created_at.strftime('%d.%m.%Y %H:%M') }}</small>
+                            <p class="m-0 mt-1 small"><i class="bi bi-geo-alt"></i> {{ order.address }}</p>
+                            {% if order.phone %}<p class="m-0 small"><i class="bi bi-telephone"></i> {{ order.phone }}</p>{% endif %}
+                            {% if order.promo_code %}<p class="m-0 small text-success">Промокод: {{ order.promo_code }} (−{{ order.promo_discount }} ₽)</p>{% endif %}
+                            {% if order.comment %}<p class="m-0 small text-muted">Комментарий: {{ order.comment }}</p>{% endif %}
+                        </div>
+                        <div class="text-end">
+                            <span class="badge {% if order.status == 'Доставлен' %}bg-success{% elif order.status == 'Отменён' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ order.status }}</span>
+                            <div class="fw-bold fs-5 mt-2" style="color: #5C4A3D;">{{ order.total }} ₽</div>
+                        </div>
+                    </div>
+                    <hr>
+                    <ul class="mb-0 small">
+                        {% for item in order.items %}
+                            <li>{{ item.product.name if item.product else 'Товар удалён' }} — {{ item.qty }} шт. × {{ item.price }} ₽ = {{ item.line_total }} ₽</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted">У вас пока нет заказов.</p>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

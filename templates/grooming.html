@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Груминг — Dog Cake</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Nunito', sans-serif; background-color: #FDFCF7; color: #333; }
+        .groom-card { background: white; border-radius: 22px; padding: 32px; box-shadow: 0 12px 35px rgba(92, 74, 61, 0.08); margin-bottom: 25px; }
+        .groom-banner {
+            background: linear-gradient(135deg, #F3F8E4 0%, #D4F57B 100%);
+            border-radius: 24px; padding: 30px; margin-bottom: 25px;
+            display: flex; align-items: center; gap: 25px; flex-wrap: wrap;
+            border: 2px solid #5C4A3D;
+        }
+        .groom-banner img { width: 190px; height: 190px; object-fit: cover; border-radius: 20px; border: 4px solid white; box-shadow: 0 10px 25px rgba(92, 74, 61, 0.2); }
+        .slot-btn { border: 2px solid #E8E8E0; background: white; border-radius: 14px; padding: 10px 8px; font-weight: 700; color: #5C4A3D; width: 100%; margin-bottom: 8px; transition: 0.25s; }
+        .slot-btn:hover:not(:disabled) { background: #D4F57B; border-color: #5C4A3D; transform: translateY(-2px); }
+        .slot-btn:disabled { background: #EFEFEF; color: #A69A90; cursor: not-allowed; text-decoration: line-through; }
+        .slot-btn input { display: none; }
+        .day-title { font-weight: 900; color: #5C4A3D; margin-bottom: 10px; font-size: 1rem; }
+        .btn-custom { background-color: #D4F57B; color: #5C4A3D; font-weight: 800; border-radius: 15px; padding: 14px; border: 2px solid #5C4A3D; transition: 0.3s; }
+        .btn-custom:hover { background-color: #5C4A3D; color: #D4F57B; }
+        .form-control, .form-select { border-radius: 12px; border: 2px solid #eee; padding: 12px; font-weight: 600; }
+        .star-filled { color: #F5B301; }
+        .star-empty { color: #DDD; }
+        .flash-wrap { position: fixed; top: 85px; right: 20px; z-index: 1050; max-width: 360px; }
+        .promo-dog { background: #5C4A3D; color: white; border-radius: 22px; padding: 25px; text-align: center; margin-top: 20px; }
+        .promo-dog h4 { font-weight: 900; color: #D4F57B; }
+    </style>
+</head>
+<body>
+    <div class="flash-wrap">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <nav class="navbar navbar-expand-lg bg-white border-bottom mb-4 py-3">
+        <div class="container">
+            <a class="navbar-brand fw-bold fs-3" href="/" style="color: #5C4A3D;">
+                <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" style="height: 45px; border-radius: 50%; margin-right: 10px;">
+                Dog Cake
+            </a>
+            <div class="d-flex align-items-center gap-2">
+                <a href="/" class="btn btn-outline-dark rounded-pill">В каталог</a>
+                <a href="/profile" class="btn btn-outline-dark rounded-pill">Мой профиль</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mb-5">
+        <div class="groom-banner">
+            <img src="{{ url_for('static', filename='img/fauna_welcome.jpg') }}" alt="Груминг Фауна">
+            <div class="flex-grow-1">
+                <span class="badge bg-dark mb-2">Партнёр Dog Cake</span>
+                <h2 class="fw-bold mb-2" style="color: #5C4A3D;">Груминг-салон «Фауна»</h2>
+                <p class="mb-3 text-dark">Профессиональный уход за шерстью, стрижка, купание и когти. Работаем 5 дней в неделю с 10:00 до 20:00. Один слот — 2 часа.</p>
+                <a href="https://vk.com/fauna_izhevsk" target="_blank" class="btn btn-dark rounded-pill px-4"><i class="bi bi-box-arrow-up-right"></i> Мы ВКонтакте</a>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                {% if not pets %}
+                    <div class="groom-card text-center">
+                        <h4 class="fw-bold mb-3">Сначала добавьте питомца</h4>
+                        <p class="text-muted mb-4">Чтобы записаться на груминг, добавьте собаку или кошку в профиле.</p>
+                        <a href="/profile" class="btn btn-dark rounded-pill px-4">Перейти в профиль</a>
+                    </div>
+                {% else %}
+                    <form method="POST">
+                        <div class="groom-card">
+                            <h4 class="fw-bold mb-4" style="color: #5C4A3D;">Данные питомца</h4>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Питомец</label>
+                                <select name="pet_id" class="form-select" required>
+                                    <option value="">— выберите —</option>
+                                    {% for pet in pets %}
+                                        <option value="{{ pet.id }}">{{ pet.name }} ({{ pet.species }}{% if pet.breed %}, {{ pet.breed }}{% endif %})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Порода</label>
+                                <input type="text" name="breed" class="form-control" placeholder="Например: Корги">
+                            </div>
+                            <div class="row">
+                                <div class="col-6 mb-3">
+                                    <label class="form-label fw-bold">Возраст (мес.)</label>
+                                    <input type="number" name="age_months" class="form-control" min="0">
+                                </div>
+                                <div class="col-6 mb-3">
+                                    <label class="form-label fw-bold">Телефон</label>
+                                    <input type="tel" name="phone" class="form-control" placeholder="+7 900 000-00-00">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Услуга</label>
+                                <select name="service" class="form-select" required>
+                                    <option value="">— выберите —</option>
+                                    <option value="Купание и сушка">Купание и сушка</option>
+                                    <option value="Стрижка">Стрижка</option>
+                                    <option value="Стрижка когтей">Стрижка когтей</option>
+                                    <option value="Комплексный уход">Комплексный уход</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Комментарий для грумера</label>
+                                <textarea name="comment" class="form-control" rows="3" placeholder="Пожелания, особенности характера, аллергии"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="groom-card">
+                            <h4 class="fw-bold mb-4" style="color: #5C4A3D;">Выберите время</h4>
+                            <div class="row">
+                                {% for slot in slots %}
+                                    {% if loop.changed(slot.date) %}
+                                        </div><div class="row">
+                                        <div class="col-12">
+                                            <div class="day-title">
+                                                <i class="bi bi-calendar-event"></i>
+                                                {{ slot.date.strftime('%d.%m.%Y') }}
+                                                ({{ ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'][slot.date.weekday()] }})
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                    <div class="col-md-6">
+                                        <label class="slot-btn {% if slot.taken %}disabled{% endif %}" style="{% if slot.taken %}pointer-events:none;{% endif %}">
+                                            <input type="radio" name="slot" value="{{ slot.slot.strftime('%Y-%m-%d %H:%M') }}" {% if slot.taken %}disabled{% endif %} required>
+                                            {{ slot.time }}
+                                            {% if slot.taken %}<i class="bi bi-lock-fill ms-1"></i>{% endif %}
+                                        </label>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            <button type="submit" class="btn-custom w-100 mt-4">Отправить заявку</button>
+                        </div>
+                    </form>
+                {% endif %}
+
+                <div class="groom-card mt-4">
+                    <h4 class="fw-bold mb-3" style="color: #5C4A3D;">Отзывы о груминге</h4>
+                    {% if avg_rating %}
+                        <p class="fw-bold fs-5 mb-3"><span class="star-filled">★</span> Средняя оценка: {{ avg_rating }} / 5</p>
+                    {% endif %}
+                    {% if reviews %}
+                        {% for r in reviews %}
+                        <div class="border-bottom pb-3 mb-3">
+                            <div class="d-flex justify-content-between">
+                                <b>{{ r.author.full_name }}</b>
+                                <span>
+                                    {% for i in range(1, 6) %}
+                                        <span class="{{ 'star-filled' if i <= r.rating else 'star-empty' }}">★</span>
+                                    {% endfor %}
+                                </span>
+                            </div>
+                            <p class="mb-0 small text-muted">{{ r.text }}</p>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted mb-0">Отзывов пока нет. Станьте первым!</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="promo-dog">
+                    <h4>Dog Cake</h4>
+                    <p>Не забудьте заказать вкусняшки для вашего питомца!</p>
+                    <a href="/" class="btn btn-light rounded-pill fw-bold px-4">В каталог</a>
+                </div>
+                <div class="groom-card mt-3">
+                    <h5 class="fw-bold" style="color: #5C4A3D;">Как проходит запись?</h5>
+                    <p class="small text-muted">Вы отправляете заявку, администратор подтверждает время. После услуги можно оставить отзыв со звёздами.</p>
+                    <img src="{{ url_for('static', filename='img/fauna_dog.jpg') }}" class="img-fluid rounded-4" alt="Собака">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.querySelectorAll('.slot-btn').forEach(label => {
+            label.addEventListener('click', function() {
+                document.querySelectorAll('.slot-btn').forEach(l => l.style.background = 'white');
+                this.style.background = '#D4F57B';
+                this.style.borderColor = '#5C4A3D';
+            });
+        });
+    </script>
+</body>
+</html>
