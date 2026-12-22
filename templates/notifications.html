@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Уведомления — Dog Cake{% endblock %}
+
+{% block content %}
+<div class="container page-head">
+    <nav class="breadcrumbs" aria-label="Навигация">
+        <a href="{{ url_for('profile') }}">Личный кабинет</a>
+        <i class="bi bi-chevron-right"></i>
+        <span>Уведомления</span>
+    </nav>
+    <h1 class="page-title">Уведомления</h1>
+    <p class="page-sub">Здесь собраны новости о ваших заказах, заявках и отзывах.</p>
+</div>
+
+<div class="container">
+    {% if notifications %}
+        {% for n in notifications %}
+        <div class="notification-card" data-reveal>
+            <span class="notification-icon"><i class="bi bi-bell-fill"></i></span>
+            <div class="flex-grow-1">
+                <p class="notification-title">{{ n.title }}</p>
+                {% if n.text %}<p class="notification-text">{{ n.text }}</p>{% endif %}
+                <span class="notification-date">{{ n.created_at.strftime('%d.%m.%Y %H:%M') if n.created_at else '' }}</span>
+                {% if n.link %}<div class="mt-2"><a class="notification-link" href="{{ n.link }}">Перейти <i class="bi bi-arrow-right"></i></a></div>{% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <i class="bi bi-bell big-icon"></i>
+            <h2 class="panel-title mb-2">Пока тихо</h2>
+            <p class="text-muted-soft mb-3">Когда появятся новости о заказах или записях, они появятся здесь.</p>
+            <a href="{{ url_for('profile') }}" class="btn-brand btn-sm-rounded">В личный кабинет</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

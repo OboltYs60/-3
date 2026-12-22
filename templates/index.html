@@ -1,534 +1,299 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dog Cake — Торты и вкусности для собак</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800;900&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --bg-color: #FDFCF7;
-            --primary-green: #D4F57B;
-            --primary-dark: #5C4A3D;
-            --text-dark: #333333;
-            --card-bg: #FFFFFF;
-            --accent-red: #E26D5C;
-        }
-        body {
-            font-family: 'Nunito', sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-dark);
-            overflow-x: hidden;
-        }
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(25px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .fade-up { animation: fadeUp 0.6s ease both; }
-        .shiny-title {
-            font-weight: 900;
-            background: linear-gradient(90deg, #5C4A3D, #A67B5B, #D4F57B, #5C4A3D);
-            background-size: 300% 100%;
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            animation: shine 5s linear infinite;
-        }
-        @keyframes shine {
-            0% { background-position: 0% 50%; }
-            100% { background-position: 300% 50%; }
-        }
-        .navbar {
-            background-color: rgba(253, 252, 247, 0.95);
-            backdrop-filter: blur(10px);
-            border-bottom: 2px solid var(--primary-green);
-            padding: 10px 0;
-        }
-        .navbar-brand img { height: 55px; border-radius: 50%; margin-right: 12px; }
-        .navbar-brand span { font-weight: 900; font-size: 1.7rem; color: var(--primary-dark); letter-spacing: 1px; }
-        .nav-link { font-weight: 700; color: var(--primary-dark) !important; margin: 0 8px; font-size: 1.05rem; }
-        .nav-link:hover { color: #8E735B !important; }
-        .btn-custom {
-            background-color: var(--primary-green);
-            color: var(--primary-dark);
-            font-weight: 800;
-            border-radius: 30px;
-            padding: 10px 22px;
-            border: 2px solid var(--primary-dark);
-            transition: all 0.3s;
-        }
-        .btn-custom:hover {
-            background-color: var(--primary-dark);
-            color: var(--primary-green);
-            transform: translateY(-2px);
-        }
-        .hero-section {
-            position: relative;
-            padding: 85px 0 65px;
-            text-align: center;
-            overflow: hidden;
-            background: linear-gradient(180deg, #FDFCF7 0%, #F3F8E4 100%);
-        }
-        .hero-section::before,
-        .hero-section::after {
-            content: "";
-            position: absolute;
-            width: 260px;
-            height: 260px;
-            border-radius: 50%;
-            background-size: cover;
-            background-position: center;
-            opacity: 0.9;
-            box-shadow: 0 20px 40px rgba(92, 74, 61, 0.15);
-            border: 6px solid white;
-            z-index: 1;
-            animation: floatDog 6s ease-in-out infinite;
-        }
-        @keyframes floatDog {
-            0%, 100% { transform: rotate(-8deg) translateY(0); }
-            50% { transform: rotate(-5deg) translateY(-12px); }
-        }
-        .hero-section::before {
-            background-image: url('https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=400&q=80');
-            left: 40px;
-            bottom: 20px;
-        }
-        .hero-section::after {
-            background-image: url('https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=400&q=80');
-            right: 40px;
-            bottom: 20px;
-            animation-delay: 2s;
-        }
-        .hero-content { position: relative; z-index: 2; }
-        .hero-title { font-size: 3.2rem; font-weight: 900; color: var(--primary-dark); }
-        .hero-text { font-size: 1.2rem; font-weight: 600; color: var(--primary-dark); margin-bottom: 30px; }
-        .hero-badge {
-            display: inline-block;
-            background: var(--primary-green);
-            color: var(--primary-dark);
-            font-weight: 800;
-            padding: 6px 18px;
-            border-radius: 30px;
-            margin-bottom: 20px;
-            border: 2px solid var(--primary-dark);
-        }
-        .section-title { font-weight: 900; color: var(--primary-dark); margin-bottom: 25px; }
-        .search-box { max-width: 600px; margin: 0 auto 25px; }
-        .search-box input {
-            border-radius: 30px;
-            padding: 14px 24px;
-            border: 2px solid var(--primary-green);
-            font-weight: 600;
-        }
-        .category-pill {
-            display: inline-block;
-            padding: 8px 20px;
-            margin: 5px;
-            border-radius: 30px;
-            background: white;
-            color: var(--primary-dark);
-            font-weight: 700;
-            text-decoration: none;
-            border: 2px solid #E8E8E0;
-            transition: all 0.2s;
-        }
-        .category-pill:hover, .category-pill.active {
-            background: var(--primary-green);
-            border-color: var(--primary-dark);
-            color: var(--primary-dark);
-        }
-        .product-card {
-            background: var(--card-bg);
-            border: none;
-            border-radius: 18px;
-            padding: 0;
-            height: 100%;
-            overflow: hidden;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-            transition: transform 0.3s, box-shadow 0.3s;
-            display: flex;
-            flex-direction: column;
-            position: relative;
-            animation: fadeUp 0.6s ease both;
-        }
-        .product-card:hover {
-            transform: translateY(-6px);
-            box-shadow: 0 14px 30px rgba(92, 74, 61, 0.16);
-        }
-        .product-image-wrapper {
-            height: 220px;
-            background-color: #E8E8E0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-        }
-        .product-image-wrapper img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transition: transform 0.4s;
-        }
-        .product-card:hover .product-image-wrapper img { transform: scale(1.07); }
-        .product-body { padding: 20px; display: flex; flex-direction: column; flex-grow: 1; }
-        .price-tag { font-size: 1.3rem; font-weight: 900; color: var(--primary-dark); }
-        .price-old { font-size: 0.95rem; color: #A69A90; text-decoration: line-through; margin-left: 8px; }
-        .btn-buy {
-            background-color: #EFEFEF;
-            color: var(--primary-dark);
-            font-weight: 700;
-            border-radius: 10px;
-            border: none;
-            padding: 10px;
-            width: 100%;
-            margin-top: 15px;
-            transition: background 0.3s;
-            text-align: center;
-        }
-        .btn-buy:hover { background-color: var(--primary-green); }
-        .badge-hit {
-            position: absolute;
-            top: 12px;
-            left: 12px;
-            background: var(--accent-red);
-            color: white;
-            font-weight: 800;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 0.8rem;
-            z-index: 2;
-        }
-        .badge-discount {
-            position: absolute;
-            top: 12px;
-            right: 12px;
-            background: var(--primary-dark);
-            color: var(--primary-green);
-            font-weight: 900;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 0.85rem;
-            z-index: 2;
-        }
-        .features-section {
-            background: #FFFFFF;
-            border-top: 2px dashed var(--primary-green);
-            border-bottom: 2px dashed var(--primary-green);
-            padding: 45px 0;
-            margin-top: 50px;
-        }
-        .feature-card { text-align: center; padding: 20px; }
-        .feature-icon {
-            font-size: 2.2rem;
-            color: var(--primary-dark);
-            background: var(--primary-green);
-            width: 70px;
-            height: 70px;
-            border-radius: 50%;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 15px;
-            border: 2px solid var(--primary-dark);
-        }
-        .info-section {
-            background-color: var(--card-bg);
-            border-radius: 20px;
-            padding: 35px;
-            margin-top: 45px;
-            border: 2px dashed var(--primary-green);
-        }
-        .bottom-grid {
-            margin-top: 50px;
-            display: grid;
-            grid-template-columns: 1.2fr 0.8fr;
-            gap: 25px;
-        }
-        .vk-box, .partner-box {
-            background: white;
-            border-radius: 20px;
-            padding: 20px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-        }
-        .partner-card {
-            border: 2px solid #F3F0E8;
-            border-radius: 16px;
-            overflow: hidden;
-            transition: 0.3s;
-        }
-        .partner-card:hover { transform: translateY(-4px); border-color: var(--primary-green); }
-        .partner-img {
-            width: 100%;
-            height: 180px;
-            object-fit: cover;
-        }
-        .partner-logo-box {
-            width: 100%;
-            height: 220px;
-            background: #FDFCF7;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 15px;
-        }
-        .partner-logo-box img {
-            max-width: 100%;
-            max-height: 100%;
-            object-fit: contain;
-        }
-        .flash-wrap {
-            position: fixed;
-            top: 85px;
-            right: 20px;
-            z-index: 1050;
-            max-width: 360px;
-        }
-        .cart-badge {
-            background: var(--accent-red);
-            color: white;
-            border-radius: 50%;
-            padding: 1px 7px;
-            font-size: 0.75rem;
-            font-weight: 800;
-            margin-left: 4px;
-        }
-        .to-top {
-            position: fixed;
-            bottom: 25px;
-            right: 25px;
-            width: 50px;
-            height: 50px;
-            border-radius: 50%;
-            background: var(--primary-green);
-            color: var(--primary-dark);
-            border: 2px solid var(--primary-dark);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.4rem;
-            text-decoration: none;
-            z-index: 1000;
-            box-shadow: 0 8px 20px rgba(92, 74, 61, 0.25);
-            transition: 0.3s;
-        }
-        .to-top:hover { background: var(--primary-dark); color: var(--primary-green); transform: translateY(-4px); }
-        @media (max-width: 992px) {
-            .hero-section::before, .hero-section::after { display: none; }
-            .bottom-grid { grid-template-columns: 1fr; }
-        }
-    </style>
-</head>
-<body>
+{% extends 'base.html' %}
+{% block title %}Dog Cake — домашняя кондитерская для собак в Ижевске{% endblock %}
 
-    <div class="flash-wrap">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-    </div>
-
-    <nav class="navbar navbar-expand-lg sticky-top">
-        <div class="container">
-            <a class="navbar-brand d-flex align-items-center" href="/">
-                <img src="{{ url_for('static', filename='logo.png') }}" alt="Dog Cake Logo">
-                <span>Dog Cake</span>
-            </a>
-
-            <div class="collapse navbar-collapse justify-content-center" id="navbarNav">
-                <ul class="navbar-nav">
-                    <li class="nav-item"><a class="nav-link" href="#catalog">Витрина</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/grooming">Груминг</a></li>
-                    <li class="nav-item"><a class="nav-link" href="/about">О нас</a></li>
-                    <li class="nav-item"><a class="nav-link" href="#partners">Партнёры</a></li>
-                    <li class="nav-item"><a class="nav-link" href="#vk-feed">Мы ВК</a></li>
-                    {% if current_user and current_user.role == 'admin' %}
-                        <li class="nav-item"><a class="nav-link fw-bold" href="/admin"><i class="bi bi-gear-fill"></i> Админка</a></li>
-                    {% endif %}
-                </ul>
-            </div>
-
-            <div class="d-flex align-items-center">
-                {% if session.get('user_id') %}
-                    <a href="/profile" class="nav-link me-3 fw-bold">Профиль</a>
-                    <a class="btn btn-outline-dark rounded-pill px-4 me-3" href="/logout">Выйти</a>
-                {% else %}
-                    <a class="nav-link me-3" href="/login">Войти</a>
-                    <a class="btn-custom text-decoration-none me-3" href="/register">Регистрация</a>
-                {% endif %}
-                <a class="btn btn-dark rounded-pill px-4" href="/cart">
-                    <i class="bi bi-cart3"></i> Корзина
-                    {% if cart_count > 0 %}<span class="cart-badge">{{ cart_count }}</span>{% endif %}
-                </a>
-            </div>
-        </div>
-    </nav>
-
-    <div class="hero-section">
-        <div class="container hero-content fade-up">
-            <div class="hero-badge"><i class="bi bi-stars"></i> Свежая выпечка 2026</div>
-            <h1 class="hero-title shiny-title">Вкусные тортики для ваших собак</h1>
-            <p class="hero-text">Натуральные ингредиенты, ручная работа и любовь в каждом кусочке.</p>
-            <a href="#catalog" class="btn btn-dark btn-lg rounded-pill px-5 fw-bold">Смотреть витрину</a>
-        </div>
-    </div>
-
-    <div class="container mt-5" id="catalog">
-        <div class="search-box">
-            <form method="get" action="/">
-                <div class="input-group">
-                    <input type="text" name="q" class="form-control" placeholder="Поиск по товарам" value="{{ q }}">
-                    <button class="btn btn-dark px-4 rounded-end" type="submit"><i class="bi bi-search"></i></button>
+{% block content %}
+<section class="hero">
+    <div class="container">
+        <div class="hero-grid">
+            <div data-reveal>
+                <span class="hero-kicker"><span class="dot"></span> Домашняя кондитерская для собак · Ижевск</span>
+                <h1><span class="shine-text">Лакомства,</span><br>сделанные с любовью</h1>
+                <p class="hero-lead">Торты, маффины и печенье ручной работы для вашего питомца. Натуральный состав, оформление на заказ и бережная доставка по Ижевску.</p>
+                <div class="hero-actions">
+                    <a href="#catalog" class="btn-brand">Смотреть витрину <i class="bi bi-arrow-down-right"></i></a>
+                    <a href="{{ url_for('custom_cake') }}" class="btn-ghost">Торт на заказ <i class="bi bi-stars"></i></a>
                 </div>
-            </form>
+                <div class="hero-stats">
+                    <div class="hero-stat"><i class="bi bi-heart-fill"></i><span>Натуральный состав</span></div>
+                    <div class="hero-stat"><i class="bi bi-hand-thumbs-up-fill"></i><span>Ручная работа</span></div>
+                    <div class="hero-stat"><i class="bi bi-truck"></i><span>Сегодня заказали — завтра забрали</span></div>
+                </div>
+            </div>
+            <div class="hero-collage" aria-hidden="true">
+                <span class="hero-paw one"><i class="bi bi-heart-fill"></i></span>
+                <span class="hero-paw two"><i class="bi bi-heart-fill"></i></span>
+                <div class="hero-photo main">
+                    <img src="{{ url_for('static', filename='img/muffin1.jpg') }}" alt="Корги с маффином">
+                </div>
+                <div class="hero-photo small-one">
+                    <img src="{{ url_for('static', filename='img/cake2.jpg') }}" alt="Торт-сердце для собаки">
+                </div>
+                <div class="hero-photo small-two">
+                    <img src="{{ url_for('static', filename='img/muffin2.jpg') }}" alt="Маффины с лапками">
+                </div>
+                <div class="hero-sticker">ручная работа<br>100% любви</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="features-band section-tight">
+    <div class="container">
+        <div class="row g-3">
+            <div class="col-md-6 col-lg-3" data-reveal>
+                <div class="feature-tile">
+                    <span class="feature-icon"><i class="bi bi-heart-fill"></i></span>
+                    <h3>Натуральный состав</h3>
+                    <p>В основе — печень и лёгкое говядины или курицы, куриная печень. Состав указан у каждого лакомства.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3" data-reveal style="--d: 80ms">
+                <div class="feature-tile">
+                    <span class="feature-icon"><i class="bi bi-hand-thumbs-up-fill"></i></span>
+                    <h3>Ручная работа</h3>
+                    <p>Готовим небольшими партиями и оформляем каждый заказ индивидуально.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3" data-reveal style="--d: 160ms">
+                <div class="feature-tile">
+                    <span class="feature-icon"><i class="bi bi-calendar2-heart"></i></span>
+                    <h3>Готовим на заказ</h3>
+                    <p>Сегодня заказали — завтра забрали. Точное время согласует кондитер.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3" data-reveal style="--d: 240ms">
+                <div class="feature-tile">
+                    <span class="feature-icon"><i class="bi bi-scissors"></i></span>
+                    <h3>Груминг «Фауна»</h3>
+                    <p>Профессиональный уход за шерстью. Запись онлайн с выбором удобного времени.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="catalog">
+    <div class="container">
+        <div class="section-head text-center" data-reveal>
+            <div class="eyebrow"><i class="bi bi-stars"></i> Витрина</div>
+            <h2 class="section-title">Лакомства для собак</h2>
+            <p class="section-lead mx-auto">Торты, маффины и печенье ручной работы. Всё, что нужно для вкусного праздника.</p>
         </div>
 
-        <div class="text-center mb-3">
-            <a href="/" class="category-pill {% if not active_cat %}active{% endif %}">Все</a>
+        <div class="catalog-tools">
+            <form class="search-form" method="get" action="{{ url_for('index') }}">
+                {% if active_cat %}<input type="hidden" name="cat" value="{{ active_cat }}">{% endif %}
+                {% if sort %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
+                <input type="text" name="q" value="{{ q }}" placeholder="Найти лакомство..." aria-label="Поиск по лакомствам">
+                <button type="submit" aria-label="Найти"><i class="bi bi-search"></i></button>
+            </form>
+            <select class="sort-select" aria-label="Сортировка" onchange="if(this.value) window.location.href=this.value">
+                <option value="{{ url_for('index', q=q or None, cat=active_cat or None) }}" {% if not sort %}selected{% endif %}>По умолчанию</option>
+                <option value="{{ url_for('index', q=q or None, cat=active_cat or None, sort='price_asc') }}" {% if sort == 'price_asc' %}selected{% endif %}>Сначала дешевле</option>
+                <option value="{{ url_for('index', q=q or None, cat=active_cat or None, sort='price_desc') }}" {% if sort == 'price_desc' %}selected{% endif %}>Сначала дороже</option>
+            </select>
+        </div>
+
+        <div class="chips-row">
+            <a href="{{ url_for('index', q=q or None, sort=sort or None) }}" class="chip {% if not active_cat %}active{% endif %}">Все</a>
             {% for c in categories %}
-                <a href="/?cat={{ c.slug }}" class="category-pill {% if active_cat == c.slug %}active{% endif %}">{{ c.name }}</a>
+                <a href="{{ url_for('index', cat=c.slug, q=q or None, sort=sort or None) }}" class="chip {% if active_cat == c.slug %}active{% endif %}">{{ c.name }}</a>
             {% endfor %}
         </div>
 
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-            <h2 class="section-title m-0 shiny-title">Все товары</h2>
-            <div class="d-flex align-items-center gap-2">
-                <span class="text-muted fw-bold">Найдено: {{ products|length }}</span>
-                <select class="form-select form-select-sm" style="width: auto;" onchange="window.location.href=this.value">
-                    <option value="/{% if q %}?q={{ q }}{% endif %}" {% if not sort %}selected{% endif %}>По умолчанию</option>
-                    <option value="/?sort=price_asc{% if q %}&q={{ q }}{% endif %}" {% if sort == 'price_asc' %}selected{% endif %}>Сначала дешевле</option>
-                    <option value="/?sort=price_desc{% if q %}&q={{ q }}{% endif %}" {% if sort == 'price_desc' %}selected{% endif %}>Сначала дороже</option>
-                </select>
-            </div>
+        <div class="catalog-meta">
+            <h3 class="panel-title mb-0">
+                {% if q %}Результаты поиска «{{ q }}»{% elif active_cat %}Категория{% else %}Все товары{% endif %}
+            </h3>
+            <span class="catalog-count">Найдено: {{ products|length }}</span>
         </div>
 
-        <div class="row">
+        <div class="row g-4">
             {% for product in products %}
-            <div class="col-md-4 mb-4">
-                <div class="product-card" style="animation-delay: {{ loop.index0 * 0.08 }}s;">
-                    {% if product.is_featured %}
-                        <span class="badge-hit">ХИТ</span>
-                    {% endif %}
-                    {% if product.discount and product.discount > 0 %}
-                        <span class="badge-discount">−{{ product.discount }}%</span>
-                    {% endif %}
-                    <a href="/product/{{ product.id }}" class="text-decoration-none text-dark">
-                        {% if product.main_image %}
-                            <div class="product-image-wrapper">
-                                <img src="{{ url_for('static', filename=product.main_image) if not product.main_image.startswith('http') else product.main_image }}" alt="{{ product.name }}">
-                            </div>
-                        {% else %}
-                            <div class="product-image-wrapper">
-                                <i class="bi bi-cake2-fill" style="font-size: 3rem; color: #B0B0A0;"></i>
-                            </div>
-                        {% endif %}
-                        <div class="product-body">
-                            <h5 class="fw-bold">{{ product.name }}</h5>
-                            <p class="text-muted small mb-1">{{ product.description }}</p>
-                            <p class="text-muted small mb-2">{{ product.brand }}</p>
-                            <div>
-                                <span class="price-tag">{{ product.final_price }} ₽</span>
-                                {% if product.discount and product.discount > 0 %}
-                                    <span class="price-old">{{ product.price }} ₽</span>
-                                {% endif %}
-                            </div>
-                        </div>
-                    </a>
-                    <div class="px-4 pb-4 mt-auto">
-                        <a href="/add_to_cart/{{ product.id }}" class="btn-buy d-block text-decoration-none">В корзину</a>
-                    </div>
-                </div>
+            <div class="col-md-6 col-lg-4">
+                {% include '_product_card.html' %}
             </div>
             {% else %}
-            <div class="col-12 text-center py-5">
-                <p class="text-muted fs-5">Ничего не найдено. Попробуйте изменить запрос.</p>
+            <div class="col-12">
+                <div class="empty-state">
+                    <i class="bi bi-search big-icon"></i>
+                    <h3 class="panel-title mb-2">Ничего не нашлось</h3>
+                    <p class="text-muted-soft mb-3">Попробуйте изменить запрос или выбрать другую категорию.</p>
+                    <a href="{{ url_for('index') }}" class="btn-brand btn-sm-rounded">Сбросить фильтры</a>
+                </div>
             </div>
             {% endfor %}
         </div>
     </div>
+</section>
 
-    <div class="features-section">
-        <div class="container">
-            <h2 class="section-title text-center shiny-title">Почему мы?</h2>
-            <div class="row">
-                <div class="col-md-4 feature-card">
-                    <div class="feature-icon"><i class="bi bi-heart-fill"></i></div>
-                    <h5 class="fw-bold">Сделано с любовью</h5>
-                    <p class="text-muted small">Только натуральные ингредиенты для ваших любимцев</p>
-                </div>
-                <div class="col-md-4 feature-card">
-                    <div class="feature-icon"><i class="bi bi-truck"></i></div>
-                    <h5 class="fw-bold">Быстрая доставка</h5>
-                    <p class="text-muted small">Привезём заказ в день оформления по Ижевску</p>
-                </div>
-                <div class="col-md-4 feature-card">
-                    <div class="feature-icon"><i class="bi bi-scissors"></i></div>
-                    <h5 class="fw-bold">Груминг</h5>
-                    <p class="text-muted small">Профессиональный уход и запись онлайн</p>
-                </div>
+{% if gallery %}
+<section class="section pt-0" id="works">
+    <div class="container">
+        <div class="section-head d-flex justify-content-between align-items-end flex-wrap gap-3" data-reveal>
+            <div>
+                <div class="eyebrow"><i class="bi bi-camera"></i> Наши работы</div>
+                <h2 class="section-title">Так выглядит забота</h2>
+            </div>
+            <p class="section-lead mb-0">Нажмите на фото, чтобы открыть его крупнее.</p>
+        </div>
+        <div class="gallery-grid" data-reveal>
+            {% for item in gallery %}
+            <button type="button" class="gallery-item"
+                    data-lightbox="{{ item.image_url|image_src }}"
+                    data-title="{{ item.title }}"
+                    data-description="{{ item.description or '' }}"
+                    aria-label="Открыть фото: {{ item.title }}">
+                <img src="{{ item.image_url|image_src }}" alt="{{ item.title }}" loading="lazy">
+                <span class="gallery-caption">{{ item.title }}{% if item.description %}<small>{{ item.description }}</small>{% endif %}</span>
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<dialog id="lightbox" class="lightbox" aria-label="Просмотр фотографии">
+    <button type="button" class="lightbox-close" aria-label="Закрыть"><i class="bi bi-x-lg"></i></button>
+    <img id="lightbox-img" src="" alt="Работа Dog Cake">
+    <div class="lightbox-caption" id="lightbox-caption"></div>
+</dialog>
+{% endif %}
+
+<section class="section">
+    <div class="container">
+        <div class="cta-band cake-band" data-reveal>
+            <div>
+                <span class="eyebrow"><i class="bi bi-stars"></i> Индивидуальный заказ</span>
+                <h3 class="section-title">Соберите свой торт<br>для особого повода</h3>
+                <p>День рождения, праздник или просто желание порадовать хвостика. Выберите форму, начинку, вес и оформление — мы обсудим детали.</p>
+                <ul class="cta-list">
+                    <li><i class="bi bi-check-circle-fill"></i> Начинка: печень и лёгкое говядины или курицы</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Вес от 300 г, оформление индивидуально</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Можно прикрепить фото-пожелание</li>
+                </ul>
+                <a href="{{ url_for('custom_cake') }}" class="btn-brand">Собрать торт <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="cta-photo">
+                <img src="{{ url_for('static', filename='img/cake2.jpg') }}" alt="Торт в форме сердца">
             </div>
         </div>
     </div>
+</section>
 
+<section class="section pt-0">
     <div class="container">
-        <div class="info-section text-center">
-            <h3 class="fw-bold shiny-title">Немного о нас</h3>
-            <p class="mt-3">Мы — кондитерская для собак. Готовим полезные и невероятно вкусные лакомства.<br>
-                Наш телефон: <b>+7 922 506 68 24</b><br>
-                Мы находимся в г. Ижевск</p>
-            <a href="https://vk.com/dogcake" target="_blank" class="btn btn-outline-dark mt-3 rounded-pill px-4">Мы ВКонтакте</a>
-            <a href="/about" class="btn btn-dark mt-3 rounded-pill px-4 ms-2">Подробнее о нас</a>
-        </div>
-
-        <div class="bottom-grid" id="partners">
-            <div class="vk-box" id="vk-feed">
-                <h4 class="fw-bold mb-3 shiny-title">Наша лента ВКонтакте</h4>
-                <div id="vk_groups"></div>
-                <script type="text/javascript" src="https://vk.com/js/api/openapi.js?169"></script>
-                <script type="text/javascript">
-                    VK.Widgets.Group("vk_groups", {mode: 4, wide: 1, height: "500"}, 207334397);
-                </script>
+        <div class="cta-band groom-band" data-reveal>
+            <div>
+                <span class="eyebrow"><i class="bi bi-scissors"></i> Партнёр Dog Cake</span>
+                <h3 class="section-title">Груминг-салон<br>«Фауна»</h3>
+                <p>Профессиональный уход за шерстью в Ижевске. Запишите питомца онлайн: выберите услугу и свободное время.</p>
+                <ul class="cta-list">
+                    <li><i class="bi bi-clock-fill"></i> 5 дней в неделю, с 10:00 до 20:00</li>
+                    <li><i class="bi bi-hourglass-split"></i> Один слот — 2 часа</li>
+                    <li><i class="bi bi-bell-fill"></i> Подтверждение заявки приходит в личный кабинет</li>
+                </ul>
+                <a href="{{ url_for('grooming') }}" class="btn-ink">Записаться на груминг <i class="bi bi-arrow-right"></i></a>
             </div>
+            <div class="cta-photo">
+                <img src="{{ url_for('static', filename='img/fauna_dog.jpg') }}" alt="Питомец из клуба «Фауна»">
+            </div>
+        </div>
+    </div>
+</section>
 
-            <div class="partner-box">
-                <h4 class="fw-bold mb-3 shiny-title">Наши партнёры</h4>
-                {% if partners %}
-                    {% for p in partners %}
-                    <div class="partner-card mb-3">
-                        {% if p.image_url %}
-                            {% set p_src = p.image_url if p.image_url.startswith('http') else url_for('static', filename=p.image_url) %}
-                            <div class="partner-logo-box">
-                                <img src="{{ p_src }}" alt="{{ p.title }}">
-                            </div>
-                        {% endif %}
-                        <div class="p-3">
-                            <h5 class="fw-bold mb-1">{{ p.title }}</h5>
-                            {% if p.description %}<p class="text-muted small mb-2">{{ p.description }}</p>{% endif %}
-                            {% if p.link %}
-                                <a href="{{ p.link }}" target="_blank" class="btn btn-sm btn-outline-dark rounded-pill">Подробнее</a>
-                            {% endif %}
+{% if faqs %}
+<section class="section pt-0" id="faq">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-4" data-reveal>
+                <div class="eyebrow"><i class="bi bi-question-circle"></i> Полезно знать</div>
+                <h2 class="section-title">Частые вопросы</h2>
+                <p class="section-lead">Коротко о заказе, составе, груминге и промокодах.</p>
+                <a href="{{ url_for('about') }}" class="btn-ghost btn-sm-rounded mt-2">Подробнее о нас</a>
+            </div>
+            <div class="col-lg-8" data-reveal style="--d: 100ms">
+                <div class="accordion accordion-custom" id="faqAccordion">
+                    {% for item in faqs %}
+                    <div class="accordion-item">
+                        <h3 class="accordion-header">
+                            <button class="accordion-button {% if not loop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#faq{{ loop.index }}" aria-expanded="{{ 'true' if loop.first else 'false' }}">
+                                {{ item.question }}
+                            </button>
+                        </h3>
+                        <div id="faq{{ loop.index }}" class="accordion-collapse collapse {% if loop.first %}show{% endif %}" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">{{ item.answer }}</div>
                         </div>
                     </div>
                     {% endfor %}
-                {% else %}
-                    <p class="text-muted">Партнёры скоро появятся.</p>
-                {% endif %}
+                </div>
             </div>
         </div>
     </div>
+</section>
+{% endif %}
 
-    <a href="#" class="to-top" title="Наверх"><i class="bi bi-arrow-up"></i></a>
-
-    <div class="footer text-center py-4 mt-5" style="background: var(--primary-green); color: var(--primary-dark); border-top: 2px solid var(--primary-dark);">
-        <p class="mb-0 fw-bold">&copy; 2026 Dog Cake. Торты для собак.</p>
+<section class="section pt-0">
+    <div class="container">
+        <div class="about-strip" data-reveal>
+            <div class="about-photo">
+                <img src="{{ url_for('static', filename='img/fauna_welcome.jpg') }}" alt="Уютная атмосфера Dog Cake и Фауны">
+            </div>
+            <div>
+                <div class="eyebrow"><i class="bi bi-house-heart"></i> О кондитерской</div>
+                <h3>Домашняя кондитерская Dog Cake</h3>
+                <p>Мы из Ижевска. Готовим торты, маффины и печенье ручной работы для собак. В составе — печень и лёгкое говядины или курицы, куриная печень. Оформление обсуждаем индивидуально.</p>
+                <div class="about-contacts">
+                    <span><i class="bi bi-telephone-fill"></i> +7 922 506 68 24</span>
+                    <span><i class="bi bi-geo-alt-fill"></i> г. Ижевск</span>
+                </div>
+                <a href="{{ url_for('about') }}" class="btn-soft btn-sm-rounded">Познакомиться поближе</a>
+            </div>
+        </div>
     </div>
+</section>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+<section class="section pt-0" id="community">
+    <div class="container">
+        <div class="row g-4" data-reveal>
+            <div class="col-lg-7">
+                <div class="community-card">
+                    <h3><i class="bi bi-chat-heart me-2"></i>Наша лента ВКонтакте</h3>
+                    <div class="vk-wide" id="vk-feed">
+                        <div id="vk_groups"></div>
+                        <script type="text/javascript" src="https://vk.com/js/api/openapi.js?169"></script>
+                        <script type="text/javascript">
+                            VK.Widgets.Group("vk_groups", {mode: 4, wide: 1, height: "500"}, 207334397);
+                        </script>
+                    </div>
+                    <div class="mt-3">
+                        <a href="https://vk.com/dogcake" target="_blank" rel="noopener" class="btn-soft btn-sm-rounded">Открыть сообщество <i class="bi bi-box-arrow-up-right"></i></a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5" id="partners">
+                <div class="community-card">
+                    <h3><i class="bi bi-people-fill me-2"></i>Наши партнёры</h3>
+                    {% for p in partners %}
+                    <div class="partner-item {% if not loop.last %}mb-4{% endif %}">
+                        {% if p.image_url %}
+                        <div class="partner-logo-box">
+                            <img src="{{ p.image_url|image_src }}" alt="{{ p.title }}">
+                        </div>
+                        {% endif %}
+                        <h4 class="partner-name">{{ p.title }}</h4>
+                        {% if p.description %}<p class="partner-desc">{{ p.description }}</p>{% endif %}
+                        <ul class="partner-contact-list">
+                            {% if p.phone %}<li><i class="bi bi-telephone-fill me-2"></i>{{ p.phone }}</li>{% endif %}
+                            {% if p.address %}<li><i class="bi bi-geo-alt-fill me-2"></i>{{ p.address }}</li>{% endif %}
+                        </ul>
+                        {% if p.link %}<a href="{{ p.link }}" target="_blank" rel="noopener" class="btn-soft btn-sm-rounded">Подробнее <i class="bi bi-box-arrow-up-right"></i></a>{% endif %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted-soft mb-0">Партнёры скоро появятся.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

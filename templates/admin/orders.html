@@ -1,0 +1,55 @@
+{% extends 'admin/base.html' %}
+{% block title %}Заказы — админ-панель Dog Cake{% endblock %}
+
+{% block admin_content %}
+{% set status_classes = {'Новый': 'status-new', 'В работе': 'status-work', 'Доставлен': 'status-done', 'Отменён': 'status-cancel'} %}
+<div class="panel-head">
+    <div>
+        <div class="eyebrow mb-1"><i class="bi bi-receipt"></i> Продажи</div>
+        <h2 class="admin-section-title mb-0">Заказы</h2>
+    </div>
+    <span class="catalog-count">Всего: {{ orders|length }}</span>
+</div>
+
+{% if orders %}
+    {% for o in orders %}
+    <div class="admin-order-card" data-reveal>
+        <div class="admin-order-head">
+            <div>
+                <h3 class="admin-order-title">Заказ №{{ o.id }}</h3>
+                <p class="admin-order-meta">{{ o.created_at.strftime('%d.%m.%Y %H:%M') if o.created_at else '' }}</p>
+                <p class="admin-order-meta"><b>Клиент:</b> {{ o.customer.full_name if o.customer else '—' }} · {{ o.customer.email if o.customer else '—' }}</p>
+                <p class="admin-order-meta"><b>Телефон:</b> {{ o.phone or '—' }} · <b>Адрес:</b> {{ o.address }}</p>
+                {% if o.preferred_date %}<p class="admin-order-meta"><b>Дата:</b> {{ o.preferred_date.strftime('%d.%m.%Y') }}</p>{% endif %}
+                {% if o.promo_code %}<p class="admin-order-meta"><b>Промокод:</b> {{ o.promo_code }} · −{{ o.promo_discount|money }} ₽</p>{% endif %}
+                {% if o.comment %}<p class="admin-order-meta"><b>Комментарий:</b> {{ o.comment }}</p>{% endif %}
+            </div>
+            <div class="text-end">
+                <span class="status-pill {{ status_classes.get(o.status, 'status-new') }}">{{ o.status }}</span>
+                <div class="metric-value mt-2">{{ o.total|money }} ₽</div>
+                <form class="admin-inline-form mt-2" method="post" action="{{ url_for('admin_order_status', id=o.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label class="visually-hidden" for="order-status-{{ o.id }}">Статус заказа {{ o.id }}</label>
+                    <select class="form-select" id="order-status-{{ o.id }}" name="status">
+                        {% for s in statuses %}
+                        <option value="{{ s }}" {% if o.status == s %}selected{% endif %}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                    <button class="btn-brand btn-sm-rounded" type="submit">Сохранить</button>
+                </form>
+            </div>
+        </div>
+        <ul class="admin-order-items">
+            {% for item in o.items %}
+            <li>{{ item.product.name if item.product else 'Товар удалён' }} — {{ item.qty }} шт. × {{ item.price|money }} ₽ = {{ item.line_total|money }} ₽</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endfor %}
+{% else %}
+    <div class="empty-state">
+        <i class="bi bi-receipt big-icon"></i>
+        <p class="text-muted-soft mb-0">Заказов пока нет.</p>
+    </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends 'admin/base.html' %}
+{% block title %}Торты на заказ — админ-панель Dog Cake{% endblock %}
+
+{% block admin_content %}
+{% set status_classes = {'Ожидает': 'status-wait', 'Подтверждена': 'status-ok', 'Отклонена': 'status-cancel'} %}
+<div class="panel-head">
+    <div>
+        <div class="eyebrow mb-1"><i class="bi bi-cake2"></i> Индивидуальные заказы</div>
+        <h2 class="admin-section-title mb-0">Торты на заказ</h2>
+    </div>
+    <span class="catalog-count">Всего: {{ cakes|length }}</span>
+</div>
+
+{% if cakes %}
+    {% for c in cakes %}
+    <div class="admin-order-card" data-reveal>
+        <div class="admin-order-head">
+            <div class="d-flex gap-3">
+                {% if c.photo_url %}
+                <img class="admin-request-photo" src="{{ c.photo_url|image_src }}" alt="Фото-пожелание к торту">
+                {% endif %}
+                <div>
+                    <h3 class="admin-order-title">Заявка №{{ c.id }} · {{ c.pet_name }}</h3>
+                    <p class="admin-order-meta"><b>Клиент:</b> {{ c.client.full_name if c.client else '—' }} · {{ c.client.email if c.client else '—' }} · {{ c.phone or '—' }}</p>
+                    <p class="admin-order-meta"><b>Форма:</b> {{ c.shape }} · <b>Начинка:</b> {{ c.filling }} · <b>Вес:</b> {{ c.weight_grams }} г</p>
+                    <p class="admin-order-meta"><b>Дата:</b> {{ c.preferred_date.strftime('%d.%m.%Y') }} · <b>Предварительная стоимость:</b> {{ c.estimated_price|money }} ₽</p>
+                    {% if c.inscription %}<p class="admin-order-meta"><b>Надпись:</b> {{ c.inscription }}</p>{% endif %}
+                    {% if c.decoration %}<p class="admin-order-meta"><b>Пожелания:</b> {{ c.decoration }}</p>{% endif %}
+                    {% if c.admin_comment %}<p class="admin-order-meta"><b>Ответ администратора:</b> {{ c.admin_comment }}</p>{% endif %}
+                    <p class="admin-order-meta">Создана: {{ c.created_at.strftime('%d.%m.%Y %H:%M') if c.created_at else '—' }}</p>
+                </div>
+            </div>
+            <div class="text-end">
+                <span class="status-pill {{ status_classes.get(c.status, 'status-wait') }}">{{ c.status }}</span>
+            </div>
+        </div>
+        {% if c.status == 'Ожидает' %}
+        <div class="record-breakdown">
+            <div class="row g-2">
+                <div class="col-lg-6">
+                    <form class="admin-inline-form" method="post" action="{{ url_for('admin_custom_cake_approve', id=c.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input class="form-control flex-grow-1" type="text" name="admin_comment" maxlength="300" placeholder="Комментарий клиенту">
+                        <button class="btn-brand btn-sm-rounded" type="submit"><i class="bi bi-check2"></i> Подтвердить</button>
+                    </form>
+                </div>
+                <div class="col-lg-6">
+                    <form class="admin-inline-form" method="post" action="{{ url_for('admin_custom_cake_reject', id=c.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input class="form-control flex-grow-1" type="text" name="admin_comment" maxlength="300" placeholder="Причина отказа" required>
+                        <button class="btn-ghost btn-sm-rounded" type="submit">Отклонить</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+{% else %}
+    <div class="empty-state">
+        <i class="bi bi-cake2 big-icon"></i>
+        <p class="text-muted-soft mb-0">Заявок на индивидуальные торты пока нет.</p>
+    </div>
+{% endif %}
+{% endblock %}

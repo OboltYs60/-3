@@ -1,0 +1,87 @@
+{% extends 'admin/base.html' %}
+{% block title %}Партнёры — админ-панель Dog Cake{% endblock %}
+
+{% block admin_content %}
+<div class="panel-head">
+    <div>
+        <div class="eyebrow mb-1"><i class="bi bi-people"></i> Блок на главной</div>
+        <h2 class="admin-section-title mb-0">Партнёры</h2>
+    </div>
+    <span class="catalog-count">Всего: {{ partners|length }}</span>
+</div>
+
+<div class="admin-card">
+    <h2><i class="bi bi-plus-circle me-2"></i>Добавить партнёра</h2>
+    <form method="post" action="{{ url_for('admin_partner_add') }}" enctype="multipart/form-data" class="row g-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-md-6">
+            <label class="form-label" for="partner-title">Название</label>
+            <input class="form-control" type="text" id="partner-title" name="title" maxlength="120" required>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="partner-link">Ссылка</label>
+            <input class="form-control" type="text" id="partner-link" name="link" maxlength="400" placeholder="https://vk.com/...">
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="partner-phone">Телефон</label>
+            <input class="form-control" type="tel" id="partner-phone" name="phone" maxlength="40">
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="partner-address">Адрес</label>
+            <input class="form-control" type="text" id="partner-address" name="address" maxlength="200">
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="partner-desc">Описание</label>
+            <textarea class="form-control" id="partner-desc" name="description" rows="2" maxlength="500"></textarea>
+        </div>
+        <div class="col-md-8">
+            <label class="form-label" for="partner-image">Логотип или фото</label>
+            <input class="form-control" type="file" id="partner-image" name="image" accept="image/jpeg,image/png,image/webp,image/gif">
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+            <button class="btn-brand w-100" type="submit">Добавить партнёра</button>
+        </div>
+    </form>
+</div>
+
+{% if partners %}
+<div class="row g-3">
+    {% for p in partners %}
+    <div class="col-md-6 col-xl-4">
+        <div class="admin-card h-100 mb-0 d-flex flex-column" data-reveal>
+            {% if p.image_url %}
+            <div class="partner-logo-box" style="min-height:150px;max-height:190px;padding:10px;overflow:hidden;">
+                <img src="{{ p.image_url|image_src }}" alt="{{ p.title }}" style="max-height:160px;">
+            </div>
+            {% endif %}
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                <h3 class="panel-title mb-0">{{ p.title }}</h3>
+                <span class="admin-pill {{ 'on' if p.is_active else 'off' }}">{{ 'Активен' if p.is_active else 'Скрыт' }}</span>
+            </div>
+            <p class="text-muted-soft small mb-2">{{ p.description }}</p>
+            <p class="admin-kv mb-2">
+                {% if p.phone %}<b>Телефон:</b> {{ p.phone }}<br>{% endif %}
+                {% if p.address %}<b>Адрес:</b> {{ p.address }}<br>{% endif %}
+                {% if p.link %}<b>Ссылка:</b> <a href="{{ p.link }}" target="_blank" rel="noopener">{{ p.link }}</a>{% endif %}
+            </p>
+            <div class="admin-actions mt-auto">
+                <form method="post" action="{{ url_for('admin_partner_toggle', id=p.id) }}" class="m-0">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn-ghost btn-sm-rounded" type="submit">{{ 'Скрыть' if p.is_active else 'Показать' }}</button>
+                </form>
+                <form method="post" action="{{ url_for('admin_partner_delete', id=p.id) }}" class="m-0">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn-ghost btn-sm-rounded" type="submit" onclick="return confirm('Удалить партнёра?');"><i class="bi bi-trash3"></i> Удалить</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="bi bi-people big-icon"></i>
+    <p class="text-muted-soft mb-0">Партнёров пока нет.</p>
+</div>
+{% endif %}
+{% endblock %}

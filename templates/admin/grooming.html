@@ -1,0 +1,79 @@
+{% extends 'admin/base.html' %}
+{% block title %}Груминг — админ-панель Dog Cake{% endblock %}
+
+{% block admin_content %}
+{% set status_classes = {'Ожидает': 'status-wait', 'Подтверждена': 'status-ok', 'Отклонена': 'status-cancel', 'Завершена': 'status-finish'} %}
+<div class="panel-head">
+    <div>
+        <div class="eyebrow mb-1"><i class="bi bi-scissors"></i> Записи</div>
+        <h2 class="admin-section-title mb-0">Заявки на груминг</h2>
+    </div>
+    <span class="catalog-count">Всего: {{ grooming|length }}</span>
+</div>
+
+{% if grooming %}
+    {% for g in grooming %}
+    <div class="admin-order-card" data-reveal>
+        <div class="admin-order-head">
+            <div>
+                <h3 class="admin-order-title">Заявка №{{ g.id }} · {{ g.pet_name or 'питомец' }}</h3>
+                <p class="admin-order-meta"><b>Клиент:</b> {{ g.client.full_name if g.client else '—' }} · {{ g.client.email if g.client else '—' }}</p>
+                <p class="admin-order-meta"><b>Порода:</b> {{ g.breed or 'не указана' }} · <b>Возраст:</b> {{ g.age_months if g.age_months is not none else '—' }} мес. · <b>Телефон:</b> {{ g.phone or '—' }}</p>
+                <p class="admin-order-meta"><b>Услуга:</b> {{ g.service }} · <b>Время:</b> {{ g.slot.strftime('%d.%m.%Y %H:%M') }} · слот 2 часа</p>
+                {% if g.comment %}<p class="admin-order-meta"><b>Комментарий:</b> {{ g.comment }}</p>{% endif %}
+                {% if g.admin_comment %}<p class="admin-order-meta"><b>Ответ администратора:</b> {{ g.admin_comment }}</p>{% endif %}
+                {% if g.review %}<p class="admin-order-meta"><b>Отзыв:</b> <span class="stars">★ {{ g.review.rating }}</span> {{ g.review.text }}</p>{% endif %}
+                <p class="admin-order-meta">Создана: {{ g.created_at.strftime('%d.%m.%Y %H:%M') if g.created_at else '—' }}</p>
+            </div>
+            <div class="text-end">
+                <span class="status-pill {{ status_classes.get(g.status, 'status-wait') }}">{{ g.status }}</span>
+            </div>
+        </div>
+
+        {% if g.status == 'Ожидает' %}
+        <div class="record-breakdown">
+            <div class="row g-2">
+                <div class="col-lg-6">
+                    <form class="admin-inline-form" method="post" action="{{ url_for('admin_grooming_approve', id=g.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input class="form-control flex-grow-1" type="text" name="admin_comment" maxlength="300" placeholder="Комментарий клиенту">
+                        <button class="btn-brand btn-sm-rounded" type="submit"><i class="bi bi-check2"></i> Подтвердить</button>
+                    </form>
+                </div>
+                <div class="col-lg-6">
+                    <form class="admin-inline-form" method="post" action="{{ url_for('admin_grooming_reject', id=g.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input class="form-control flex-grow-1" type="text" name="admin_comment" maxlength="300" placeholder="Причина отказа" required>
+                        <button class="btn-ghost btn-sm-rounded" type="submit">Отклонить</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% elif g.status == 'Подтверждена' %}
+        <div class="record-breakdown">
+            <div class="row g-2">
+                <div class="col-lg-6">
+                    <form class="admin-inline-form" method="post" action="{{ url_for('admin_grooming_complete', id=g.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="btn-brand btn-sm-rounded" type="submit"><i class="bi bi-flag"></i> Завершить услугу</button>
+                    </form>
+                </div>
+                <div class="col-lg-6">
+                    <form class="admin-inline-form" method="post" action="{{ url_for('admin_grooming_reject', id=g.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input class="form-control flex-grow-1" type="text" name="admin_comment" maxlength="300" placeholder="Причина отмены" required>
+                        <button class="btn-ghost btn-sm-rounded" type="submit">Отклонить</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+{% else %}
+    <div class="empty-state">
+        <i class="bi bi-scissors big-icon"></i>
+        <p class="text-muted-soft mb-0">Заявок на груминг пока нет.</p>
+    </div>
+{% endif %}
+{% endblock %}

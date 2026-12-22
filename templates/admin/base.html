@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container admin-shell">
+    <div class="admin-topline">
+        <div>
+            <div class="eyebrow mb-1"><i class="bi bi-shield-lock"></i> Управление сайтом</div>
+            <h1>Админ-панель</h1>
+            <p>Dog Cake · {{ current_user.full_name }}</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{{ url_for('index') }}" class="btn-ghost btn-sm-rounded"><i class="bi bi-house"></i> На сайт</a>
+            <a href="{{ url_for('profile') }}" class="btn-ghost btn-sm-rounded"><i class="bi bi-person"></i> Профиль</a>
+        </div>
+    </div>
+
+    <div class="admin-layout">
+        <aside class="admin-side" aria-label="Разделы админки">
+            <a class="admin-nav-link {% if active == 'dashboard' %}active{% endif %}" href="{{ url_for('admin_dashboard') }}"><i class="bi bi-grid-1x2"></i> Обзор</a>
+            <a class="admin-nav-link {% if active == 'products' %}active{% endif %}" href="{{ url_for('admin_products') }}"><i class="bi bi-box-seam"></i> Товары</a>
+            <a class="admin-nav-link {% if active == 'orders' %}active{% endif %}" href="{{ url_for('admin_orders') }}"><i class="bi bi-receipt"></i> Заказы {% if admin_pending.new_orders %}<span class="n-badge">{{ admin_pending.new_orders }}</span>{% endif %}</a>
+            <a class="admin-nav-link {% if active == 'grooming' %}active{% endif %}" href="{{ url_for('admin_grooming') }}"><i class="bi bi-scissors"></i> Груминг {% if admin_pending.grooming %}<span class="n-badge">{{ admin_pending.grooming }}</span>{% endif %}</a>
+            <a class="admin-nav-link {% if active == 'custom_cakes' %}active{% endif %}" href="{{ url_for('admin_custom_cakes') }}"><i class="bi bi-cake2"></i> Торты на заказ {% if admin_pending.custom_cakes %}<span class="n-badge">{{ admin_pending.custom_cakes }}</span>{% endif %}</a>
+            <a class="admin-nav-link {% if active == 'reviews' %}active{% endif %}" href="{{ url_for('admin_reviews') }}"><i class="bi bi-chat-square-heart"></i> Отзывы</a>
+            <a class="admin-nav-link {% if active == 'promos' %}active{% endif %}" href="{{ url_for('admin_promos') }}"><i class="bi bi-ticket-perforated"></i> Промокоды</a>
+            <a class="admin-nav-link {% if active == 'partners' %}active{% endif %}" href="{{ url_for('admin_partners') }}"><i class="bi bi-people"></i> Партнёры</a>
+            <a class="admin-nav-link {% if active == 'gallery' %}active{% endif %}" href="{{ url_for('admin_gallery') }}"><i class="bi bi-images"></i> Наши работы</a>
+            <a class="admin-nav-link {% if active == 'faq' %}active{% endif %}" href="{{ url_for('admin_faq') }}"><i class="bi bi-question-circle"></i> FAQ</a>
+            <a class="admin-nav-link {% if active == 'users' %}active{% endif %}" href="{{ url_for('admin_users') }}"><i class="bi bi-person-lines-fill"></i> Пользователи</a>
+        </aside>
+
+        <div class="admin-main">
+            {% block admin_content %}{% endblock %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,87 +1,137 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>О нас — Dog Cake</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800;900&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Nunito', sans-serif; background-color: #FDFCF7; color: #333; }
-        .about-hero {
-            background: linear-gradient(135deg, #F3F8E4 0%, #D4F57B 100%);
-            border-radius: 28px;
-            padding: 50px;
-            border: 2px solid #5C4A3D;
-            margin-bottom: 40px;
-        }
-        .shiny-title {
-            font-weight: 900;
-            color: #5C4A3D;
-            background: linear-gradient(90deg, #5C4A3D, #A67B5B, #D4F57B, #5C4A3D);
-            background-size: 300% 100%;
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            animation: shine 5s linear infinite;
-        }
-        @keyframes shine {
-            0% { background-position: 0% 50%; }
-            100% { background-position: 300% 50%; }
-        }
-        .photo-box img {
-            width: 100%;
-            border-radius: 24px;
-            border: 5px solid white;
-            box-shadow: 0 15px 35px rgba(92, 74, 61, 0.18);
-            object-fit: cover;
-        }
-        .info-card {
-            background: white;
-            border-radius: 20px;
-            padding: 25px;
-            box-shadow: 0 10px 30px rgba(92, 74, 61, 0.08);
-        }
-    </style>
-</head>
-<body>
-    <nav class="navbar navbar-expand-lg bg-white border-bottom mb-4 py-3">
-        <div class="container">
-            <a class="navbar-brand fw-bold fs-3" href="/" style="color: #5C4A3D;">
-                <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" style="height: 45px; border-radius: 50%; margin-right: 10px;">
-                Dog Cake
-            </a>
-            <div class="d-flex align-items-center gap-2">
-                <a href="/" class="btn btn-outline-dark rounded-pill">В каталог</a>
-                <a href="/grooming" class="btn btn-outline-dark rounded-pill">Груминг</a>
-            </div>
-        </div>
+{% extends 'base.html' %}
+{% block title %}О нас — Dog Cake{% endblock %}
+
+{% block content %}
+<div class="container page-head">
+    <nav class="breadcrumbs" aria-label="Навигация">
+        <a href="{{ url_for('index') }}">Витрина</a>
+        <i class="bi bi-chevron-right"></i>
+        <span>О нас</span>
     </nav>
+    <div class="eyebrow"><i class="bi bi-house-heart"></i> О кондитерской</div>
+    <h1 class="page-title">Dog Cake — <span class="shine-text">с любовью к хвостикам</span></h1>
+    <p class="page-sub">Домашняя кондитерская для собак в Ижевске. Готовим лакомства ручной работы и заботимся о каждом заказе.</p>
+</div>
 
-    <div class="container mb-5">
-        <div class="about-hero text-center">
-            <h1 class="shiny-title display-5 mb-3">О кондитерской Dog Cake</h1>
-            <p class="lead text-dark fw-semibold">Домашние и дикие животные. Натуральные вкусности для собак и кошек.</p>
+<div class="container">
+    <div class="about-strip mb-4" data-reveal>
+        <div class="about-photo">
+            <img src="{{ url_for('static', filename='img/fauna_welcome.jpg') }}" alt="Атмосфера Dog Cake">
         </div>
-
-        <div class="row align-items-center g-4">
-            <div class="col-lg-6 photo-box">
-                <img src="{{ url_for('static', filename='img/fauna_welcome.jpg') }}" alt="Dog Cake и Фауна">
+        <div>
+            <h2 class="section-title mb-3">Наша история</h2>
+            <p>Dog Cake — домашняя кондитерская для собак из Ижевска. Здесь пекут торты, маффины и печенье ручной работы. За дело отвечает Анна — кондитер и автор Dog Cake.</p>
+            <p>Мы верим, что лакомство должно быть не только вкусным, но и понятным по составу. Поэтому в карточке каждого товара указываем состав, вес и цену.</p>
+            <div class="about-contacts">
+                <span><i class="bi bi-telephone-fill"></i><a href="tel:+79225066824" class="text-decoration-none">+7 922 506 68 24</a></span>
+                <span><i class="bi bi-geo-alt-fill"></i> г. Ижевск</span>
             </div>
-            <div class="col-lg-6">
-                <div class="info-card">
-                    <h3 class="fw-bold mb-3" style="color: #5C4A3D;">Наша история</h3>
-                    <p>Мы — кондитерская для собак из Ижевска. Готовим полезные и невероятно вкусные лакомства: торты, маффины и печенье.</p>
-                    <p>Также мы сотрудничаем с клубом <b>«Фауна»</b> — вместе проводим выставки, груминг и поддерживаем владельцев собак.</p>
-                    <hr>
-                    <p class="mb-1"><i class="bi bi-telephone-fill me-2"></i><b>+7 922 506 68 24</b></p>
-                    <p class="mb-1"><i class="bi bi-geo-alt-fill me-2"></i>г. Ижевск</p>
-                    <p class="mb-3"><i class="bi bi-clock-fill me-2"></i>Ежедневно с 10:00 до 20:00</p>
-                    <a href="https://vk.com/dogcake" target="_blank" class="btn btn-dark rounded-pill px-4 me-2">Мы ВКонтакте</a>
-                    <a href="https://vk.com/fauna_izhevsk" target="_blank" class="btn btn-outline-dark rounded-pill px-4">Клуб «Фауна»</a>
-                </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="https://vk.com/dogcake" target="_blank" rel="noopener" class="btn-brand btn-sm-rounded">Мы ВКонтакте <i class="bi bi-box-arrow-up-right"></i></a>
+                <a href="{{ url_for('index') }}#catalog" class="btn-ghost btn-sm-rounded">В витрину</a>
             </div>
         </div>
     </div>
-</body>
-</html>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6 col-lg-3" data-reveal>
+            <div class="feature-tile h-100">
+                <span class="feature-icon"><i class="bi bi-heart-fill"></i></span>
+                <h3>Натуральный состав</h3>
+                <p>Печень и лёгкое говядины или курицы, куриная печень. Состав указан в каждой карточке.</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3" data-reveal style="--d: 70ms">
+            <div class="feature-tile h-100">
+                <span class="feature-icon"><i class="bi bi-hand-thumbs-up-fill"></i></span>
+                <h3>Ручная работа</h3>
+                <p>Каждое лакомство готовится вручную. Оформление обсуждаем индивидуально.</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3" data-reveal style="--d: 140ms">
+            <div class="feature-tile h-100">
+                <span class="feature-icon"><i class="bi bi-calendar2-heart"></i></span>
+                <h3>На заказ</h3>
+                <p>Сегодня заказали — завтра забрали. Срок и способ получения согласует кондитер.</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3" data-reveal style="--d: 210ms">
+            <div class="feature-tile h-100">
+                <span class="feature-icon"><i class="bi bi-scissors"></i></span>
+                <h3>Груминг «Фауна»</h3>
+                <p>Партнёр Dog Cake — клуб «Фауна». Запись на груминг доступна онлайн.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="surface-card" data-reveal>
+                <div class="eyebrow"><i class="bi bi-bag-heart"></i> Что мы готовим</div>
+                <h2 class="panel-title mb-3">Лакомства для особых случаев</h2>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <a class="text-decoration-none" href="{{ url_for('index', cat='cakes') }}">
+                            <div class="p-card">
+                                <div class="p-media" style="height:150px;"><img src="{{ url_for('static', filename='img/cake1.jpg') }}" alt="Торты Dog Cake"></div>
+                                <div class="p-body p-3">
+                                    <h3 class="p-title mb-1">Торты</h3>
+                                    <p class="p-desc mb-0">«Мясо много не бывает» — от 300 г, 500 ₽ за кг</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a class="text-decoration-none" href="{{ url_for('index', cat='muffins') }}">
+                            <div class="p-card">
+                                <div class="p-media" style="height:150px;"><img src="{{ url_for('static', filename='img/muffin2.jpg') }}" alt="Маффины Dog Cake"></div>
+                                <div class="p-body p-3">
+                                    <h3 class="p-title mb-1">Маффины</h3>
+                                    <p class="p-desc mb-0">«5 минут счастья» — 100 г, 50 ₽ за шт</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a class="text-decoration-none" href="{{ url_for('index', cat='cookies') }}">
+                            <div class="p-card">
+                                <div class="p-media" style="height:150px;"><img src="{{ url_for('static', filename='img/cookie.jpg') }}" alt="Печенье Dog Cake"></div>
+                                <div class="p-body p-3">
+                                    <h3 class="p-title mb-1">Печенье</h3>
+                                    <p class="p-desc mb-0">«И мне, и тебе» — 100 г, 150 ₽ за 100 г</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div class="lead-note mt-4 mb-0">
+                    <i class="bi bi-info-circle"></i>
+                    <span>Хотите необычное оформление? Соберите торт в конструкторе: форма, начинка, вес, надпись и фото-пожелание.</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="surface-card h-100" data-reveal style="--d: 90ms">
+                <div class="eyebrow"><i class="bi bi-people"></i> Наш партнёр</div>
+                <h2 class="panel-title mb-3">Клуб «Фауна»</h2>
+                {% for p in partners %}
+                <div class="partner-logo-box mb-3">
+                    {% if p.image_url %}<img src="{{ p.image_url|image_src }}" alt="{{ p.title }}">{% endif %}
+                </div>
+                <p class="text-muted-soft">{{ p.description }}</p>
+                <ul class="partner-contact-list">
+                    {% if p.phone %}<li><i class="bi bi-telephone-fill me-2"></i>{{ p.phone }}</li>{% endif %}
+                    {% if p.address %}<li><i class="bi bi-geo-alt-fill me-2"></i>{{ p.address }}</li>{% endif %}
+                </ul>
+                <div class="d-flex flex-wrap gap-2">
+                    {% if p.link %}<a href="{{ p.link }}" target="_blank" rel="noopener" class="btn-soft btn-sm-rounded">Сообщество «Фауны» <i class="bi bi-box-arrow-up-right"></i></a>{% endif %}
+                    <a href="{{ url_for('grooming') }}" class="btn-brand btn-sm-rounded">Записаться на груминг</a>
+                </div>
+                {% else %}
+                <p class="text-muted-soft">Информация о партнёре скоро появится.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

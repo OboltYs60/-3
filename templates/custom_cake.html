@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% block title %}Торт на заказ — Dog Cake{% endblock %}
+
+{% block content %}
+<div class="container page-head">
+    <nav class="breadcrumbs" aria-label="Навигация">
+        <a href="{{ url_for('index') }}">Витрина</a>
+        <i class="bi bi-chevron-right"></i>
+        <span>Торт на заказ</span>
+    </nav>
+    <div class="eyebrow"><i class="bi bi-stars"></i> Конструктор торта</div>
+    <h1 class="page-title">Торт на заказ</h1>
+    <p class="page-sub">Расскажите, каким вы видите торт для вашего питомца. Оформление обсуждается индивидуально.</p>
+</div>
+
+<div class="container">
+    <div class="row g-4 align-items-start">
+        <div class="col-lg-5">
+            <div class="constructor-art mb-4" data-reveal>
+                <img src="{{ url_for('static', filename='img/cake2.jpg') }}" alt="Торт-сердце ручной работы">
+            </div>
+            <div class="surface-card" data-reveal>
+                <h2 class="panel-title mb-3"><i class="bi bi-list-check me-2"></i>Как это работает</h2>
+                <ul class="step-list mt-0">
+                    <li><span class="step-num">1</span><span>Выберите форму, начинку и вес. Цена зависит от веса.</span></li>
+                    <li><span class="step-num">2</span><span>Добавьте надпись и пожелания к оформлению, при желании — фото.</span></li>
+                    <li><span class="step-num">3</span><span>Отправьте заявку. Кондитер свяжется с вами и подтвердит детали.</span></li>
+                    <li><span class="step-num">4</span><span>Готовим на заказ: сегодня заказали — завтра забрали.</span></li>
+                </ul>
+                <div class="lead-note mt-4 mb-0">
+                    <i class="bi bi-cake2"></i>
+                    <span>Базовая стоимость: <b>{{ price_per_kg|money }} ₽ за кг</b>. Минимальный вес — 300 г. Итоговую стоимость подтвердит кондитер.</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="surface-card" data-reveal style="--d: 70ms">
+                <div class="panel-head">
+                    <h2 class="panel-title"><i class="bi bi-sliders me-2"></i>Ваш торт</h2>
+                </div>
+                <form method="post" action="{{ url_for('custom_cake') }}" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="mb-3">
+                        <label class="form-label" for="cake-pet">Кличка питомца</label>
+                        <input class="form-control" type="text" id="cake-pet" name="pet_name" maxlength="60" required>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="cake-shape">Форма</label>
+                            <select class="form-select" id="cake-shape" name="shape" required>
+                                <option value="Круглый">Круглый</option>
+                                <option value="Сердце">Сердце</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="cake-filling">Начинка</label>
+                            <select class="form-select" id="cake-filling" name="filling" required>
+                                <option value="Печень и лёгкое говядины">Печень и лёгкое говядины</option>
+                                <option value="Печень и лёгкое курицы">Печень и лёгкое курицы</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="weight_grams">Вес, г</label>
+                            <input class="form-control" type="number" id="weight_grams" name="weight_grams" min="300" max="5000" step="50" value="500" data-price-per-kg="{{ price_per_kg }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="cake-date">Дата</label>
+                            <input class="form-control" type="date" id="cake-date" name="preferred_date" min="{{ min_date }}" max="{{ max_date }}" value="{{ min_date }}" required>
+                        </div>
+                    </div>
+
+                    <div class="price-preview">
+                        Предварительная стоимость: <span class="amount" id="price-preview-amount">{{ (500 * price_per_kg / 1000)|round(2)|money }} ₽</span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="cake-inscription">Надпись на торте</label>
+                        <input class="form-control" type="text" id="cake-inscription" name="inscription" maxlength="120">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="cake-decoration">Пожелания к оформлению</label>
+                        <textarea class="form-control" id="cake-decoration" name="decoration" rows="3" maxlength="1000"></textarea>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="cake-phone">Телефон</label>
+                            <input class="form-control" type="tel" id="cake-phone" name="phone" maxlength="30" value="{{ current_user.phone }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="cake-photo">Фото-пожелание</label>
+                            <input class="form-control" type="file" id="cake-photo" name="photo" accept="image/jpeg,image/png,image/webp,image/gif">
+                        </div>
+                    </div>
+
+                    <button class="btn-brand w-100" type="submit">Отправить заявку на торт <i class="bi bi-arrow-right"></i></button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

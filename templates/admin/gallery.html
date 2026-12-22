@@ -1,0 +1,68 @@
+{% extends 'admin/base.html' %}
+{% block title %}Наши работы — админ-панель Dog Cake{% endblock %}
+
+{% block admin_content %}
+<div class="panel-head">
+    <div>
+        <div class="eyebrow mb-1"><i class="bi bi-images"></i> Галерея на главной</div>
+        <h2 class="admin-section-title mb-0">Наши работы</h2>
+    </div>
+    <span class="catalog-count">Всего: {{ gallery|length }}</span>
+</div>
+
+<div class="admin-card">
+    <h2><i class="bi bi-plus-circle me-2"></i>Добавить работу</h2>
+    <form method="post" action="{{ url_for('admin_gallery_add') }}" enctype="multipart/form-data" class="row g-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-md-5">
+            <label class="form-label" for="gallery-title">Название</label>
+            <input class="form-control" type="text" id="gallery-title" name="title" maxlength="160" required>
+        </div>
+        <div class="col-md-7">
+            <label class="form-label" for="gallery-desc">Описание</label>
+            <input class="form-control" type="text" id="gallery-desc" name="description" maxlength="400">
+        </div>
+        <div class="col-md-8">
+            <label class="form-label" for="gallery-image">Изображение</label>
+            <input class="form-control" type="file" id="gallery-image" name="image" accept="image/jpeg,image/png,image/webp,image/gif" required>
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+            <button class="btn-brand w-100" type="submit">Добавить в галерею</button>
+        </div>
+    </form>
+</div>
+
+{% if gallery %}
+<div class="row g-3">
+    {% for item in gallery %}
+    <div class="col-md-6 col-xl-4">
+        <div class="admin-card h-100 mb-0 p-0 overflow-hidden d-flex flex-column" data-reveal>
+            <img src="{{ item.image_url|image_src }}" alt="{{ item.title }}" style="width:100%;height:180px;object-fit:cover;">
+            <div class="p-3 d-flex flex-column flex-grow-1">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                    <h3 class="panel-title mb-0">{{ item.title }}</h3>
+                    <span class="admin-pill {{ 'on' if item.is_active else 'off' }}">{{ 'На сайте' if item.is_active else 'Скрыта' }}</span>
+                </div>
+                {% if item.description %}<p class="text-muted-soft small">{{ item.description }}</p>{% endif %}
+                <div class="admin-actions mt-auto">
+                    <form method="post" action="{{ url_for('admin_gallery_toggle', id=item.id) }}" class="m-0">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="btn-ghost btn-sm-rounded" type="submit">{{ 'Скрыть' if item.is_active else 'Показать' }}</button>
+                    </form>
+                    <form method="post" action="{{ url_for('admin_gallery_delete', id=item.id) }}" class="m-0">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="btn-ghost btn-sm-rounded" type="submit" onclick="return confirm('Удалить работу из галереи?');"><i class="bi bi-trash3"></i> Удалить</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="bi bi-images big-icon"></i>
+    <p class="text-muted-soft mb-0">В галерее пока нет работ.</p>
+</div>
+{% endif %}
+{% endblock %}

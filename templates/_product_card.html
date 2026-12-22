@@ -1,0 +1,44 @@
+<article class="p-card" data-reveal style="--d: {{ delay|default(0) }}ms">
+    <a class="p-media" href="{{ url_for('product_detail', id=product.id) }}" aria-label="{{ product.name }}">
+        {% if product.main_image %}
+            <img src="{{ product.main_image|image_src }}" alt="{{ product.name }}" loading="lazy">
+        {% else %}
+            <span class="d-flex align-items-center justify-content-center w-100 h-100 text-muted-soft"><i class="bi bi-cake2 fs-1"></i></span>
+        {% endif %}
+    </a>
+    {% if product.is_featured %}<span class="p-badge hit">ХИТ</span>{% endif %}
+    {% if product.discount and product.discount > 0 %}<span class="p-badge discount">−{{ product.discount }}%</span>{% endif %}
+    <div class="p-body">
+        <div class="p-cat">{{ product.category.name if product.category else 'Лакомство' }}</div>
+        <a class="p-title" href="{{ url_for('product_detail', id=product.id) }}">{{ product.name }}</a>
+        <p class="p-desc">{{ product.description }}</p>
+        <div class="p-rating-line">
+            {% if product.avg_rating %}
+                <span class="stars">★ {{ product.avg_rating }}</span>
+                <span>{{ product.visible_reviews|length }} {{ 'отзыв' if product.visible_reviews|length == 1 else ('отзыва' if product.visible_reviews|length < 5 else 'отзывов') }}</span>
+            {% else %}
+                <span>Отзывов пока нет</span>
+            {% endif %}
+            <span>·</span>
+            <span><i class="bi bi-eye"></i> {{ product.views }}</span>
+        </div>
+        <div class="p-bottom">
+            <div>
+                <span class="p-price">{{ product.final_price|money }} ₽<span class="unit">{{ product.unit }}</span></span>
+                {% if product.discount and product.discount > 0 %}
+                    <span class="p-price-old">{{ product.price|money }} ₽</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="p-actions">
+        <form method="post" action="{{ url_for('add_to_cart', id=product.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+            <button class="btn-add" type="submit" {% if product.stock <= 0 %}disabled{% endif %}>
+                <i class="bi bi-bag-plus"></i>
+                {% if product.stock > 0 %}В корзину{% else %}Нет в наличии{% endif %}
+            </button>
+        </form>
+    </div>
+</article>

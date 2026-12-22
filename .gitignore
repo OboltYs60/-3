@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.pyo
+instance/
+*.db
+.env
+venv/
+.venv/
+.vscode/
+.idea/
+*.log
+static/uploads/*
+!static/uploads/.gitkeep
+static/partners/*
+!static/partners/.gitkeep
+static/gallery/*
+!static/gallery/.gitkeep

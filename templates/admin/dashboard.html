@@ -1,0 +1,146 @@
+{% extends 'admin/base.html' %}
+{% block title %}Обзор — админ-панель Dog Cake{% endblock %}
+
+{% block admin_content %}
+<div class="metric-grid">
+    <div class="metric-card" data-reveal>
+        <div class="metric-label">Выручка</div>
+        <div class="metric-value">{{ revenue|money }} ₽</div>
+        <div class="metric-sub">средний чек {{ avg_order|money }} ₽</div>
+    </div>
+    <div class="metric-card" data-reveal style="--d: 60ms">
+        <div class="metric-label">Заказы</div>
+        <div class="metric-value">{{ orders_count }}</div>
+        <div class="metric-sub">новых: {{ status_counts.get('Новый', 0) }}</div>
+    </div>
+    <div class="metric-card" data-reveal style="--d: 120ms">
+        <div class="metric-label">Пользователи</div>
+        <div class="metric-value">{{ users_count }}</div>
+        <div class="metric-sub">зарегистрировано</div>
+    </div>
+    <div class="metric-card" data-reveal style="--d: 180ms">
+        <div class="metric-label">Товары</div>
+        <div class="metric-value">{{ products_count }}</div>
+        <div class="metric-sub">в витрине и скрытых</div>
+    </div>
+</div>
+
+{% if pending_grooming or pending_cakes or admin_pending.new_orders %}
+<div class="admin-card" data-reveal>
+    <h2><i class="bi bi-bell-fill me-2"></i>Требует внимания</h2>
+    <div class="d-flex flex-wrap gap-2">
+        {% if admin_pending.new_orders %}
+        <a href="{{ url_for('admin_orders') }}" class="btn-brand btn-sm-rounded">Новые заказы · {{ admin_pending.new_orders }}</a>
+        {% endif %}
+        {% if pending_grooming %}
+        <a href="{{ url_for('admin_grooming') }}" class="btn-brand btn-sm-rounded">Заявки на груминг · {{ pending_grooming }}</a>
+        {% endif %}
+        {% if pending_cakes %}
+        <a href="{{ url_for('admin_custom_cakes') }}" class="btn-brand btn-sm-rounded">Торты на заказ · {{ pending_cakes }}</a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-7" data-reveal>
+        <div class="admin-card h-100 mb-0">
+            <h2><i class="bi bi-bar-chart me-2"></i>Выручка за 7 дней</h2>
+            <div class="chart-bars" role="img" aria-label="График выручки за последние 7 дней">
+                {% for item in daily %}
+                <div class="chart-col" title="{{ item.label }}: {{ item.value|money }} ₽">
+                    <span class="chart-val">{{ item.value|money }} ₽</span>
+                    <div class="chart-bar" style="height: {{ item.pct }}%;"></div>
+                    <span class="chart-lbl">{{ item.weekday }}<br>{{ item.label }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5" data-reveal style="--d: 80ms">
+        <div class="admin-card h-100 mb-0">
+            <h2><i class="bi bi-pie-chart me-2"></i>Статусы заказов</h2>
+            {% for status, count in status_counts.items() %}
+            <div class="summary-row mb-2">
+                <span>{{ status }}</span>
+                <span class="fw-900">{{ count }}</span>
+            </div>
+            {% endfor %}
+            <hr>
+            <div class="summary-row mb-0"><span>Всего заказов</span><span class="fw-900">{{ orders_count }}</span></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6" data-reveal>
+        <div class="admin-card h-100 mb-0">
+            <h2><i class="bi bi-trophy me-2"></i>Топ товаров</h2>
+            {% if top_products %}
+            <ul class="top-list">
+                {% for item in top_products %}
+                <li>
+                    <span><span class="top-rank">#{{ loop.index }}</span>{{ item.name }}</span>
+                    <span>{{ item.sold }} шт. · {{ item.revenue|money }} ₽</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="text-muted-soft mb-0">Ещё нет продаж — данные появятся после первых заказов.</p>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-lg-6" data-reveal style="--d: 80ms">
+        <div class="admin-card h-100 mb-0">
+            <h2><i class="bi bi-eye me-2"></i>Популярные товары</h2>
+            <ul class="top-list">
+                {% for p in top_views %}
+                <li>
+                    <span><span class="top-rank">#{{ loop.index }}</span>{{ p.name }}</span>
+                    <span>{{ p.views }} просмотров</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6" data-reveal>
+        <div class="admin-card h-100 mb-0">
+            <div class="panel-head">
+                <h2 class="mb-0"><i class="bi bi-receipt me-2"></i>Последние заказы</h2>
+                <a class="btn-soft btn-sm-rounded" href="{{ url_for('admin_orders') }}">Все</a>
+            </div>
+            {% if recent_orders %}
+                {% for o in recent_orders %}
+                <div class="summary-row mb-2">
+                    <span>№{{ o.id }} · {{ o.customer.full_name if o.customer else '—' }} · {{ o.created_at.strftime('%d.%m %H:%M') if o.created_at else '' }}</span>
+                    <span class="fw-900">{{ o.total|money }} ₽</span>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted-soft mb-0">Заказов пока нет.</p>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-lg-6" data-reveal style="--d: 80ms">
+        <div class="admin-card h-100 mb-0">
+            <div class="panel-head">
+                <h2 class="mb-0"><i class="bi bi-scissors me-2"></i>Последние заявки на груминг</h2>
+                <a class="btn-soft btn-sm-rounded" href="{{ url_for('admin_grooming') }}">Все</a>
+            </div>
+            {% if recent_grooming %}
+                {% for g in recent_grooming %}
+                <div class="summary-row mb-2">
+                    <span>{{ g.pet_name }} · {{ g.service }} · {{ g.slot.strftime('%d.%m %H:%M') }}</span>
+                    <span class="fw-900">{{ g.status }}</span>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted-soft mb-0">Заявок пока нет.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

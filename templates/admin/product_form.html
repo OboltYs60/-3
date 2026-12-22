@@ -1,0 +1,107 @@
+{% extends 'admin/base.html' %}
+{% block title %}{{ 'Редактировать товар' if product else 'Новый товар' }} — админ-панель Dog Cake{% endblock %}
+
+{% block admin_content %}
+<div class="panel-head">
+    <div>
+        <a href="{{ url_for('admin_products') }}" class="text-decoration-none small fw-bold"><i class="bi bi-arrow-left"></i> К товарам</a>
+        <h2 class="admin-section-title mt-2 mb-0">{{ 'Редактировать товар' if product else 'Новый товар' }}</h2>
+    </div>
+</div>
+
+{% if errors %}
+<div class="form-error-box">
+    <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<div class="admin-card">
+    <form method="post" action="{{ url_for('admin_product_edit', id=product.id) if product else url_for('admin_product_new') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+            <div class="col-md-7">
+                <label class="form-label" for="pf-name">Название</label>
+                <input class="form-control" type="text" id="pf-name" name="name" value="{{ form.get('name', '') }}" maxlength="200" required>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label" for="pf-category">Категория</label>
+                <select class="form-select" id="pf-category" name="category_id" required>
+                    <option value="">Выберите категорию</option>
+                    {% for c in categories %}
+                    <option value="{{ c.id }}" {% if (form.get('category_id', '')|string) == (c.id|string) %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="pf-price">Цена, ₽</label>
+                <input class="form-control" type="number" id="pf-price" name="price" step="0.01" min="0.01" value="{{ form.get('price', '') }}" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="pf-unit">Цена указана</label>
+                <input class="form-control" type="text" id="pf-unit" name="unit" value="{{ form.get('unit', '') }}" maxlength="40" placeholder="за шт">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="pf-weight">Вес или размер</label>
+                <input class="form-control" type="text" id="pf-weight" name="weight_info" value="{{ form.get('weight_info', '') }}" maxlength="100">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="pf-stock">Остаток, шт.</label>
+                <input class="form-control" type="number" id="pf-stock" name="stock" min="0" max="100000" value="{{ form.get('stock', '0') }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="pf-discount">Скидка, %</label>
+                <input class="form-control" type="number" id="pf-discount" name="discount" min="0" max="90" value="{{ form.get('discount', '0') }}">
+            </div>
+            <div class="col-md-8">
+                <label class="form-label" for="pf-brand">Бренд</label>
+                <input class="form-control" type="text" id="pf-brand" name="brand" value="{{ form.get('brand', '') }}" maxlength="100">
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="pf-desc">Описание</label>
+                <textarea class="form-control" id="pf-desc" name="description" rows="3" maxlength="2000">{{ form.get('description', '') }}</textarea>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="pf-composition">Состав</label>
+                <textarea class="form-control" id="pf-composition" name="composition" rows="2" maxlength="500">{{ form.get('composition', '') }}</textarea>
+            </div>
+            <div class="col-md-7">
+                <label class="form-label" for="pf-images">Добавить фотографии</label>
+                <input class="form-control" type="file" id="pf-images" name="images" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+            </div>
+            <div class="col-md-5">
+                <div class="d-flex flex-column gap-2 justify-content-end h-100 pt-2">
+                    <label class="d-flex align-items-center gap-2 fw-bold" for="pf-featured">
+                        <input class="form-check-input m-0" type="checkbox" id="pf-featured" name="is_featured" {% if form.get('is_featured') %}checked{% endif %}>
+                        <span>Хит — показывать бейдж</span>
+                    </label>
+                    <label class="d-flex align-items-center gap-2 fw-bold" for="pf-active">
+                        <input class="form-check-input m-0" type="checkbox" id="pf-active" name="is_active" {% if form.get('is_active') %}checked{% endif %}>
+                        <span>Показывать на сайте</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+        <div class="d-flex gap-2 mt-4 flex-wrap">
+            <button class="btn-brand" type="submit"><i class="bi bi-check2"></i> {{ 'Сохранить изменения' if product else 'Добавить товар' }}</button>
+            <a class="btn-ghost" href="{{ url_for('admin_products') }}">Отмена</a>
+        </div>
+    </form>
+</div>
+
+{% if product and product.gallery %}
+<div class="admin-card">
+    <h2><i class="bi bi-images me-2"></i>Фотографии товара</h2>
+    <div class="d-flex flex-wrap gap-3">
+        {% for img in product.gallery %}
+        <div style="width:150px;">
+            <img src="{{ img.image_url|image_src }}" alt="{{ product.name }}" style="width:150px;height:120px;object-fit:cover;border-radius:14px;border:1px solid var(--line);display:block;margin-bottom:7px;">
+            <form method="post" action="{{ url_for('admin_product_image_delete', id=img.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn-ghost btn-sm-rounded w-100" type="submit" onclick="return confirm('Удалить это фото?');"><i class="bi bi-trash3"></i> Удалить</button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends 'admin/base.html' %}
+{% block title %}Промокоды — админ-панель Dog Cake{% endblock %}
+
+{% block admin_content %}
+<div class="panel-head">
+    <div>
+        <div class="eyebrow mb-1"><i class="bi bi-ticket-perforated"></i> Маркетинг</div>
+        <h2 class="admin-section-title mb-0">Промокоды</h2>
+    </div>
+    <span class="catalog-count">Всего: {{ promos|length }}</span>
+</div>
+
+<div class="admin-card">
+    <h2><i class="bi bi-plus-circle me-2"></i>Создать промокод</h2>
+    <form method="post" action="{{ url_for('admin_promo_add') }}" class="row g-2 align-items-end">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-md-5">
+            <label class="form-label" for="promo-code">Код</label>
+            <input class="form-control" type="text" id="promo-code" name="code" maxlength="30" placeholder="DOGCAKE10" required>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="promo-percent">Скидка, %</label>
+            <input class="form-control" type="number" id="promo-percent" name="discount_percent" min="1" max="90" value="10" required>
+        </div>
+        <div class="col-md-4">
+            <button class="btn-brand w-100" type="submit">Создать промокод</button>
+        </div>
+    </form>
+    <p class="text-muted-soft small mt-2 mb-0">Промокод действует один раз, на первую покупку лакомств.</p>
+</div>
+
+<div class="admin-card">
+    {% if promos %}
+    <div class="table-responsive">
+        <table class="table admin-table align-middle">
+            <thead>
+                <tr>
+                    <th>Код</th>
+                    <th>Скидка</th>
+                    <th>Статус</th>
+                    <th>Использован</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in promos %}
+                <tr>
+                    <td class="fw-900">{{ p.code }}</td>
+                    <td>{{ p.discount_percent }}%</td>
+                    <td><span class="admin-pill {{ 'on' if p.is_active else 'off' }}">{{ 'Активен' if p.is_active else 'Скрыт' }}</span></td>
+                    <td>
+                        {% if p.is_used %}
+                        <span class="admin-pill off">Использован</span>
+                        {% if p.used_at %}<div class="text-muted-soft small">{{ p.used_at.strftime('%d.%m.%Y') }}</div>{% endif %}
+                        {% else %}
+                        <span class="admin-pill on">Нет</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="admin-actions">
+                            <form method="post" action="{{ url_for('admin_promo_toggle', id=p.id) }}" class="m-0">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn-ghost btn-sm-rounded" type="submit">{{ 'Скрыть' if p.is_active else 'Показать' }}</button>
+                            </form>
+                            <form method="post" action="{{ url_for('admin_promo_delete', id=p.id) }}" class="m-0">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn-ghost btn-sm-rounded" type="submit" onclick="return confirm('Удалить промокод?');"><i class="bi bi-trash3"></i></button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted-soft mb-0">Промокодов пока нет.</p>
+    {% endif %}
+</div>
+{% endblock %}

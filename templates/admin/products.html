@@ -1,0 +1,73 @@
+{% extends 'admin/base.html' %}
+{% block title %}Товары — админ-панель Dog Cake{% endblock %}
+
+{% block admin_content %}
+<div class="panel-head">
+    <div>
+        <div class="eyebrow mb-1"><i class="bi bi-box-seam"></i> Каталог</div>
+        <h2 class="admin-section-title mb-0">Товары</h2>
+    </div>
+    <a href="{{ url_for('admin_product_new') }}" class="btn-brand btn-sm-rounded"><i class="bi bi-plus-lg"></i> Новый товар</a>
+</div>
+
+<div class="admin-card">
+    {% if products %}
+    <div class="table-responsive">
+        <table class="table admin-table align-middle">
+            <thead>
+                <tr>
+                    <th>Фото</th>
+                    <th>Название</th>
+                    <th>Категория</th>
+                    <th>Цена</th>
+                    <th>Остаток</th>
+                    <th>Просмотры</th>
+                    <th>Статус</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in products %}
+                <tr>
+                    <td>
+                        {% if p.main_image %}
+                        <img class="admin-thumb" src="{{ p.main_image|image_src }}" alt="{{ p.name }}">
+                        {% else %}
+                        <span class="text-muted-soft small">нет фото</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="admin-prod-name">{{ p.name }}</div>
+                        <div class="text-muted-soft small">{{ p.unit }}{% if p.discount %} · скидка {{ p.discount }}%{% endif %}</div>
+                    </td>
+                    <td>{{ p.category.name if p.category else '—' }}</td>
+                    <td>{{ p.final_price|money }} ₽</td>
+                    <td>{{ p.stock }}</td>
+                    <td>{{ p.views }}</td>
+                    <td>
+                        {% if p.is_active %}<span class="admin-pill on">На сайте</span>{% else %}<span class="admin-pill off">Скрыт</span>{% endif %}
+                        {% if p.is_featured %}<span class="admin-pill on ms-1">ХИТ</span>{% endif %}
+                    </td>
+                    <td>
+                        <div class="admin-actions">
+                            <a href="{{ url_for('admin_product_edit', id=p.id) }}" class="btn-ghost btn-sm-rounded"><i class="bi bi-pencil"></i> Изменить</a>
+                            <form method="post" action="{{ url_for('admin_product_delete', id=p.id) }}" class="m-0">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn-ghost btn-sm-rounded" type="submit" onclick="return confirm('Удалить товар {{ p.name }}?');"><i class="bi bi-trash3"></i></button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-box big-icon"></i>
+        <p class="text-muted-soft mb-3">Товаров пока нет.</p>
+        <a href="{{ url_for('admin_product_new') }}" class="btn-brand btn-sm-rounded">Добавить первый товар</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

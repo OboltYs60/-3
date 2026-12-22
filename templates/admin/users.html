@@ -1,0 +1,45 @@
+{% extends 'admin/base.html' %}
+{% block title %}Пользователи — админ-панель Dog Cake{% endblock %}
+
+{% block admin_content %}
+<div class="panel-head">
+    <div>
+        <div class="eyebrow mb-1"><i class="bi bi-people"></i> Клиенты</div>
+        <h2 class="admin-section-title mb-0">Пользователи</h2>
+    </div>
+    <span class="catalog-count">Всего: {{ users|length }}</span>
+</div>
+
+<div class="admin-card">
+    <div class="table-responsive">
+        <table class="table admin-table align-middle">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Имя</th>
+                    <th>Email</th>
+                    <th>Телефон</th>
+                    <th>Роль</th>
+                    <th>Питомцы</th>
+                    <th>Заказы</th>
+                    <th>Регистрация</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td>{{ u.id }}</td>
+                    <td class="fw-900">{{ u.full_name }}</td>
+                    <td>{{ u.email }}</td>
+                    <td>{{ u.phone }}</td>
+                    <td>{% if u.role == 'admin' %}<span class="admin-pill on">Администратор</span>{% else %}<span class="admin-pill off">Пользователь</span>{% endif %}</td>
+                    <td>{{ u.pets|length }}</td>
+                    <td>{{ u.orders|length }}</td>
+                    <td>{{ u.created_at.strftime('%d.%m.%Y') if u.created_at else '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

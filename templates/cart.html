@@ -1,145 +1,118 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Корзина — Dog Cake</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800;900&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Nunito', sans-serif; background-color: #FDFCF7; color: #333; }
-        .cart-item { background: white; border-radius: 15px; padding: 20px; margin-bottom: 15px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
-        .cart-img { width: 80px; height: 80px; object-fit: cover; border-radius: 10px; margin-right: 20px; }
-        .qty-btn { width: 32px; height: 32px; border-radius: 50%; border: 1px solid #ddd; background: white; font-weight: 800; line-height: 1; text-decoration: none; color: #5C4A3D; display: inline-flex; align-items: center; justify-content: center; }
-        .qty-btn:hover { background: #D4F57B; border-color: #5C4A3D; }
-        .btn-checkout { background-color: #D4F57B; color: #5C4A3D; font-weight: 800; border-radius: 15px; padding: 15px; width: 100%; border: 2px solid #5C4A3D; font-size: 1.2rem; margin-top: 10px; transition: 0.3s; }
-        .btn-checkout:hover { background-color: #5C4A3D; color: #D4F57B; }
-        .flash-wrap { position: fixed; top: 85px; right: 20px; z-index: 1050; max-width: 360px; }
-    </style>
-</head>
-<body>
-    <div class="flash-wrap">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-    </div>
+{% extends 'base.html' %}
+{% block title %}Корзина — Dog Cake{% endblock %}
 
-    <nav class="navbar navbar-expand-lg bg-white border-bottom mb-4 py-3">
-        <div class="container">
-            <a class="navbar-brand fw-bold fs-3" href="/" style="color: #5C4A3D;">
-                <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" style="height: 45px; border-radius: 50%; margin-right: 10px;">
-                Dog Cake
-            </a>
-            <a href="/" class="btn btn-outline-dark rounded-pill"><i class="bi bi-arrow-left"></i> Назад в каталог</a>
-        </div>
+{% block content %}
+<div class="container page-head">
+    <nav class="breadcrumbs" aria-label="Навигация">
+        <a href="{{ url_for('index') }}">Витрина</a>
+        <i class="bi bi-chevron-right"></i>
+        <span>Корзина</span>
     </nav>
+    <h1 class="page-title">Корзина</h1>
+    <p class="page-sub">Проверьте заказ, укажите адрес и выберите дату — кондитер свяжется с вами для подтверждения.</p>
+</div>
 
-    <div class="container">
-        <h1 class="fw-bold mb-4">Ваша корзина</h1>
-        {% if items %}
-            <div class="row">
-                <div class="col-md-8">
-                    {% for item in items %}
-                    <div class="cart-item">
-                        <div class="d-flex align-items-center">
-                            {% if item.product.main_image %}
-                                {% set img_src = item.product.main_image if item.product.main_image.startswith('http') else url_for('static', filename=item.product.main_image) %}
-                                <img src="{{ img_src }}" class="cart-img" alt="{{ item.product.name }}">
-                            {% endif %}
-                            <div>
-                                <h5 class="fw-bold m-0">{{ item.product.name }}</h5>
-                                <p class="text-muted m-0 small">{{ item.product.brand }}</p>
-                                <p class="m-0 small fw-bold" style="color: #5C4A3D;">{{ item.product.final_price }} ₽ за шт.</p>
-                            </div>
-                        </div>
-                        <div class="d-flex align-items-center gap-3">
-                            <a href="/cart/decrease/{{ item.product.id }}" class="qty-btn">−</a>
-                            <span class="fw-bold fs-5">{{ item.qty }}</span>
-                            <a href="/cart/increase/{{ item.product.id }}" class="qty-btn">+</a>
-                            <div class="fw-bold fs-5 ms-3" style="color: #5C4A3D; min-width: 90px; text-align: right;">
-                                {{ item.line_total }} ₽
-                            </div>
-                            <a href="/cart/remove/{{ item.product.id }}" class="btn btn-sm btn-outline-danger rounded-pill ms-2" title="Удалить">
-                                <i class="bi bi-trash"></i>
-                            </a>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-                <div class="col-md-4">
-                    <div class="bg-white p-4 rounded-4 shadow-sm">
-                        <h4 class="fw-bold mb-3">Итого</h4>
-                        <div class="d-flex justify-content-between mb-2">
-                            <span>Сумма:</span>
-                            <span class="fw-bold">{{ subtotal }} ₽</span>
-                        </div>
-                        {% if discount_total > 0 %}
-                        <div class="d-flex justify-content-between mb-2 text-success fw-bold">
-                            <span>Скидка ({{ promo_percent }}%):</span>
-                            <span>−{{ discount_total }} ₽</span>
-                        </div>
-                        {% endif %}
-                        <hr>
-                        <div class="d-flex justify-content-between mb-3">
-                            <span class="fw-bold fs-5">К оплате:</span>
-                            <span class="fw-bold fs-5" style="color: #5C4A3D;">{{ total }} ₽</span>
-                        </div>
-
-                        {% if promo_code %}
-                            <div class="alert alert-success small d-flex justify-content-between align-items-center">
-                                <span>Промокод: <b>{{ promo_code }}</b> (−{{ promo_percent }}%)</span>
-                                <a href="/cart/clear_promo" class="btn btn-sm btn-outline-danger">Убрать</a>
-                            </div>
-                        {% else %}
-                            <form method="POST" action="/cart/apply_promo" class="mb-3">
-                                <label class="form-label fw-bold">Промокод</label>
-                                <div class="input-group">
-                                    <input type="text" name="promo_code" class="form-control" placeholder="Введите промокод">
-                                    <button type="submit" class="btn btn-dark">Применить</button>
-                                </div>
-                            </form>
-                        {% endif %}
-
-                        {% if session.get('user_id') %}
-                            <form method="POST" action="/checkout">
-                                <div class="mb-3">
-                                    <label class="form-label fw-bold">Адрес доставки</label>
-                                    <input type="text" name="address" class="form-control" placeholder="г. Ижевск, ул. ..." required>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label fw-bold">Телефон</label>
-                                    <input type="tel" name="phone" class="form-control" placeholder="+7 900 000-00-00">
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label fw-bold">Комментарий</label>
-                                    <textarea name="comment" class="form-control" rows="2" placeholder="Пожелания по доставке"></textarea>
-                                </div>
-                                <button type="submit" class="btn-checkout">Оформить заказ</button>
-                            </form>
-                        {% else %}
-                            <div class="alert alert-warning small">
-                                Чтобы оформить заказ, <a href="/login" class="fw-bold">войдите</a> или
-                                <a href="/register" class="fw-bold">зарегистрируйтесь</a>.
-                            </div>
-                        {% endif %}
+<div class="container">
+    {% if items %}
+    <div class="row g-4">
+        <div class="col-lg-8">
+            {% for item in items %}
+            <div class="cart-item">
+                <div class="cart-item-left">
+                    {% if item.product.main_image %}
+                    <img class="cart-img" src="{{ item.product.main_image|image_src }}" alt="{{ item.product.name }}">
+                    {% endif %}
+                    <div>
+                        <a href="{{ url_for('product_detail', id=item.product.id) }}" class="text-decoration-none">
+                            <h3 class="cart-name">{{ item.product.name }}</h3>
+                        </a>
+                        <p class="cart-item-price">{{ item.product.final_price|money }} ₽ {{ item.product.unit }}</p>
                     </div>
                 </div>
+                <div class="cart-item-controls">
+                    <form class="qty-form" method="post" action="{{ url_for('cart_decrease', id=item.product.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="qty-btn" type="submit" aria-label="Уменьшить количество">−</button>
+                    </form>
+                    <span class="qty-num">{{ item.qty }}</span>
+                    <form class="qty-form" method="post" action="{{ url_for('cart_increase', id=item.product.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="qty-btn" type="submit" aria-label="Увеличить количество">+</button>
+                    </form>
+                    <div class="line-total">{{ item.line_total|money }} ₽</div>
+                    <form class="qty-form" method="post" action="{{ url_for('cart_remove', id=item.product.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="qty-btn" type="submit" aria-label="Удалить товар" title="Удалить"><i class="bi bi-trash3"></i></button>
+                    </form>
+                </div>
             </div>
-        {% else %}
-            <div class="text-center py-5 bg-white rounded-4 shadow-sm">
-                <h3 class="text-muted mb-3">Корзина пока пуста</h3>
-                <p class="mb-4">Самое время выбрать что-то вкусное для вашего питомца!</p>
-                <a href="/" class="btn btn-dark rounded-pill px-5 py-2">Перейти в каталог</a>
+            {% endfor %}
+            <a href="{{ url_for('index') }}" class="btn-ghost btn-sm-rounded mt-3"><i class="bi bi-arrow-left"></i> Продолжить покупки</a>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="summary-card">
+                <h2 class="panel-title mb-3">Ваш заказ</h2>
+                <div class="summary-row"><span>Товары ({{ qty_total }})</span><span>{{ subtotal|money }} ₽</span></div>
+                {% if discount_total > 0 %}
+                <div class="summary-row text-success"><span>Скидка по промокоду −{{ promo_percent }}%</span><span>−{{ discount_total|money }} ₽</span></div>
+                {% endif %}
+                <div class="summary-row total"><span>К оплате</span><span>{{ total|money }} ₽</span></div>
+
+                {% if current_user %}
+                    {% if promo_code %}
+                    <div class="promo-applied">
+                        <span><i class="bi bi-ticket-perforated me-1"></i>{{ promo_code }} · −{{ promo_percent }}%</span>
+                        <form method="post" action="{{ url_for('clear_promo') }}" class="m-0">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="btn-ghost btn-sm-rounded" type="submit" style="padding:5px 11px;font-size:.75rem;">Убрать</button>
+                        </form>
+                    </div>
+                    {% else %}
+                    <form class="mb-3" method="post" action="{{ url_for('apply_promo') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <label class="form-label" for="promo_code">Промокод</label>
+                        <div class="promo-form-row">
+                            <input class="form-control" type="text" name="promo_code" id="promo_code" maxlength="30" required>
+                            <button class="btn-soft" type="submit">Применить</button>
+                        </div>
+                    </form>
+                    {% endif %}
+
+                    <form class="checkout-block" method="post" action="{{ url_for('checkout') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <h3 class="panel-title mb-3">Оформление</h3>
+                        <div class="mb-2">
+                            <label class="form-label" for="address">Адрес доставки</label>
+                            <input class="form-control" type="text" name="address" id="address" maxlength="300" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label" for="phone">Телефон</label>
+                            <input class="form-control" type="tel" name="phone" id="phone" maxlength="30" value="{{ current_user.phone }}" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label" for="preferred_date">Дата</label>
+                            <input class="form-control" type="date" name="preferred_date" id="preferred_date" min="{{ min_date }}" max="{{ max_date }}" value="{{ min_date }}">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label" for="comment">Комментарий</label>
+                            <textarea class="form-control" name="comment" id="comment" rows="2" maxlength="1000"></textarea>
+                        </div>
+                        <button class="btn-brand w-100 mt-2" type="submit">Оформить заказ <i class="bi bi-arrow-right"></i></button>
+                    </form>
+                {% else %}
+                    <div class="lead-note"><i class="bi bi-person"></i><span>Чтобы применить промокод и оформить заказ, <a href="{{ url_for('login') }}" class="fw-bold">войдите</a> или <a href="{{ url_for('register') }}" class="fw-bold">зарегистрируйтесь</a>.</span></div>
+                {% endif %}
             </div>
-        {% endif %}
+        </div>
     </div>
-</body>
-</html>
+    {% else %}
+    <div class="empty-state py-5">
+        <i class="bi bi-bag-heart big-icon"></i>
+        <h2 class="panel-title mb-2">Пока пусто</h2>
+        <p class="text-muted-soft mb-4">Загляните в витрину — там торты, маффины и печенье ручной работы.</p>
+        <a href="{{ url_for('index') }}" class="btn-brand">Перейти в витрину <i class="bi bi-arrow-right"></i></a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
