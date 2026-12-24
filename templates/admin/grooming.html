@@ -7,6 +7,7 @@
     <div>
         <div class="eyebrow mb-1"><i class="bi bi-scissors"></i> Записи</div>
         <h2 class="admin-section-title mb-0">Заявки на груминг</h2>
+        <p class="text-muted-soft small mb-0 mt-1">Стандартная запись — 2 часа. Будущую заявку можно продлить или перенести на свободное время.</p>
     </div>
     <span class="catalog-count">Всего: {{ grooming|length }}</span>
 </div>
@@ -19,7 +20,7 @@
                 <h3 class="admin-order-title">Заявка №{{ g.id }} · {{ g.pet_name or 'питомец' }}</h3>
                 <p class="admin-order-meta"><b>Клиент:</b> {{ g.client.full_name if g.client else '—' }} · {{ g.client.email if g.client else '—' }}</p>
                 <p class="admin-order-meta"><b>Порода:</b> {{ g.breed or 'не указана' }} · <b>Возраст:</b> {{ g.age_months if g.age_months is not none else '—' }} мес. · <b>Телефон:</b> {{ g.phone or '—' }}</p>
-                <p class="admin-order-meta"><b>Услуга:</b> {{ g.service }} · <b>Время:</b> {{ g.slot.strftime('%d.%m.%Y %H:%M') }} · слот 2 часа</p>
+                <p class="admin-order-meta"><b>Услуга:</b> {{ g.service }} · <b>Время:</b> {{ g.slot.strftime('%d.%m.%Y') }}, {{ g.time_range }} · {{ g.duration_hours|hours }}</p>
                 {% if g.comment %}<p class="admin-order-meta"><b>Комментарий:</b> {{ g.comment }}</p>{% endif %}
                 {% if g.admin_comment %}<p class="admin-order-meta"><b>Ответ администратора:</b> {{ g.admin_comment }}</p>{% endif %}
                 {% if g.review %}<p class="admin-order-meta"><b>Отзыв:</b> <span class="stars">★ {{ g.review.rating }}</span> {{ g.review.text }}</p>{% endif %}
@@ -27,6 +28,11 @@
             </div>
             <div class="text-end">
                 <span class="status-pill {{ status_classes.get(g.status, 'status-wait') }}">{{ g.status }}</span>
+                {% if g.id in editable_ids %}
+                <div class="mt-2">
+                    <a class="btn-ghost btn-sm-rounded" href="{{ url_for('admin_grooming_edit', id=g.id) }}"><i class="bi bi-calendar2-week"></i> Продлить или перенести</a>
+                </div>
+                {% endif %}
             </div>
         </div>
 

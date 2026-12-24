@@ -8,7 +8,7 @@ from decimal import Decimal, InvalidOperation
 from functools import wraps
 
 from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
-from sqlalchemy import func, or_
+from sqlalchemy import func, inspect, or_, text
 from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -68,6 +68,12 @@ ORDER_STATUSES = ['Новый', 'В работе', 'Доставлен', 'Отм
 GROOMING_STATUSES = ['Ожидает', 'Подтверждена', 'Отклонена', 'Завершена']
 GROOMING_SERVICES = ['Купание и сушка', 'Стрижка', 'Стрижка когтей', 'Комплексный уход']
 GROOMING_HOURS = (10, 12, 14, 16, 18)
+GROOMING_DEFAULT_HOURS = 2
+GROOMING_MIN_HOURS = 2
+GROOMING_MAX_HOURS = 8
+GROOMING_DAY_START = 10
+GROOMING_DAY_END = 20
+GROOMING_ACTIVE_STATUSES = ('Ожидает', 'Подтверждена')
 CAKE_FILLINGS = ['Печень и лёгкое говядины', 'Печень и лёгкое курицы']
 CAKE_SHAPES = ['Круглый', 'Сердце']
 SPECIES_OPTIONS = ['Собака', 'Кошка', 'Другое']
@@ -105,6 +111,20 @@ BREEDS = sorted(set([
 PHONE_RE = re.compile(r'^[0-9+()\-\s]{10,30}$')
 EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$')
 CODE_RE = re.compile(r'^[A-Z0-9_-]{3,30}$')
+_grooming_schema_ready = False
+
+
+def ensure_grooming_schema():
+    """Добавляет duration_hours в базу, созданную до появления длительности."""
+    inspector = inspect(db.engine)
+    if 'grooming_requests' not in inspector.get_table_names():
+        return
+    columns = {column['name'] for column in inspector.get_columns('grooming_requests')}
+    if 'duration_hours' not in columns:
+        db.session.execute(text(
+            'ALTER TABLE grooming_requests ADD COLUMN duration_hours INTEGER NOT NULL DEFAULT 2'
+        ))
+        db.session.commit()
 
 
 def get_csrf_token():
@@ -148,6 +168,14 @@ def csrf_protect():
             abort(400)
 
 
+@app.before_request
+def grooming_schema_guard():
+    global _grooming_schema_ready
+    if not _grooming_schema_ready:
+        ensure_grooming_schema()
+        _grooming_schema_ready = True
+
+
 @app.template_filter('money')
 def money_filter(value):
     try:
@@ -157,6 +185,21 @@ def money_filter(value):
     if abs(number - round(number)) < 0.005:
         return str(int(round(number)))
     return f'{number:.2f}'.replace('.', ',')
+
+
+@app.template_filter('hours')
+def hours_filter(value):
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        number = GROOMING_DEFAULT_HOURS
+    if number % 10 == 1 and number % 100 != 11:
+        word = 'час'
+    elif number % 10 in (2, 3, 4) and number % 100 not in (12, 13, 14):
+        word = 'часа'
+    else:
+        word = 'часов'
+    return f'{number} {word}'
 
 
 @app.template_filter('image_src')
@@ -817,6 +860,33 @@ def pet_delete(id):
     return redirect(url_for('profile') + '#pets')
 
 
+def _grooming_time_range(start_dt, duration_hours):
+    end_dt = start_dt + timedelta(hours=duration_hours)
+    return f'{start_dt:%H:%M}–{end_dt:%H:%M}'
+
+
+def _grooming_datetime_range(start_dt, duration_hours):
+    end_dt = start_dt + timedelta(hours=duration_hours)
+    return f'{start_dt:%d.%m.%Y, %H:%M}–{end_dt:%H:%M}'
+
+
+def _active_grooming_requests():
+    return GroomingRequest.query.filter(
+        GroomingRequest.status.in_(GROOMING_ACTIVE_STATUSES)
+    ).all()
+
+
+def grooming_interval_conflicts(slot_dt, duration_hours, exclude_id=None, active_requests=None):
+    """Проверяет пересечение интервалов с активными заявками."""
+    end_dt = slot_dt + timedelta(hours=duration_hours)
+    if active_requests is None:
+        active_requests = _active_grooming_requests()
+    return any(
+        other.id != exclude_id and other.slot < end_dt and slot_dt < other.ends_at
+        for other in active_requests
+    )
+
+
 def build_grooming_slots():
     now = datetime.now()
     days = []
@@ -825,26 +895,28 @@ def build_grooming_slots():
         if current.weekday() < 5:
             days.append(current)
         current += timedelta(days=1)
+    active_requests = _active_grooming_requests()
     result = []
     for day in days:
         for hour in GROOMING_HOURS:
             slot_dt = datetime.combine(day, time(hour=hour))
             if slot_dt <= now:
                 continue
-            taken = GroomingRequest.query.filter(
-                GroomingRequest.slot == slot_dt,
-                GroomingRequest.status.in_(['Ожидает', 'Подтверждена']),
-            ).first() is not None
+            taken = grooming_interval_conflicts(
+                slot_dt, GROOMING_DEFAULT_HOURS, active_requests=active_requests,
+            )
             result.append({
                 'date': day,
                 'slot': slot_dt,
-                'time': f'{hour:02d}:00–{hour + 2:02d}:00',
+                'time': _grooming_time_range(slot_dt, GROOMING_DEFAULT_HOURS),
                 'taken': taken,
             })
     return result
 
 
-def slot_in_schedule(slot_dt):
+def slot_in_schedule(slot_dt, duration_hours=GROOMING_DEFAULT_HOURS):
+    if duration_hours not in range(GROOMING_MIN_HOURS, GROOMING_MAX_HOURS + 1):
+        return False
     now = datetime.now()
     if slot_dt <= now:
         return False
@@ -854,7 +926,35 @@ def slot_in_schedule(slot_dt):
         return False
     if slot_dt.hour not in GROOMING_HOURS or slot_dt.minute != 0 or slot_dt.second != 0:
         return False
-    return True
+    end_dt = slot_dt + timedelta(hours=duration_hours)
+    closing = datetime.combine(slot_dt.date(), time(hour=GROOMING_DAY_END))
+    return end_dt <= closing
+
+
+def build_admin_grooming_slots(duration_hours, exclude_id=None):
+    """Свободные интервалы для переноса заявки в пределах следующих 31 дня."""
+    active_requests = _active_grooming_requests()
+    current = datetime.now().date()
+    last_day = current + timedelta(days=30)
+    result = []
+    while current <= last_day:
+        if current.weekday() < 5:
+            for hour in GROOMING_HOURS:
+                slot_dt = datetime.combine(current, time(hour=hour))
+                if not slot_in_schedule(slot_dt, duration_hours):
+                    continue
+                if grooming_interval_conflicts(
+                    slot_dt, duration_hours, exclude_id=exclude_id,
+                    active_requests=active_requests,
+                ):
+                    continue
+                result.append({
+                    'date': current,
+                    'slot': slot_dt,
+                    'time': _grooming_time_range(slot_dt, duration_hours),
+                })
+        current += timedelta(days=1)
+    return result
 
 
 @app.route('/grooming', methods=['GET', 'POST'])
@@ -880,11 +980,7 @@ def grooming():
         if slot and not slot_in_schedule(slot):
             errors.append('Это время не входит в график работы грумера.')
         if slot and slot_in_schedule(slot):
-            taken = GroomingRequest.query.filter(
-                GroomingRequest.slot == slot,
-                GroomingRequest.status.in_(['Ожидает', 'Подтверждена']),
-            ).first()
-            if taken:
+            if grooming_interval_conflicts(slot, GROOMING_DEFAULT_HOURS):
                 errors.append('Этот слот уже занят. Выберите другое время.')
         breed = validate_text(request.form.get('breed'), 100, 'Порода', errors)
         age_raw = (request.form.get('age_months') or '').strip()
@@ -904,13 +1000,14 @@ def grooming():
         req = GroomingRequest(
             user_id=user.id, pet_id=pet.id, pet_name=pet.name, species=pet.species,
             breed=breed or pet.breed, age_months=age if age is not None else pet.age_months,
-            service=service, slot=slot, phone=phone, comment=comment, status='Ожидает',
+            service=service, slot=slot, duration_hours=GROOMING_DEFAULT_HOURS,
+            phone=phone, comment=comment, status='Ожидает',
         )
         db.session.add(req)
         db.session.flush()
         notify(
             user.id, 'Заявка на груминг принята',
-            f'{service}, {slot.strftime("%d.%m.%Y %H:%M")}. Ожидайте подтверждения.',
+            f'{service}, {slot.strftime("%d.%m.%Y %H:%M")}. Продолжительность — 2 часа. Ожидайте подтверждения.',
             url_for('profile') + '#grooming',
         )
         db.session.commit()
@@ -1282,7 +1379,109 @@ def admin_order_status(id):
 @admin_required
 def admin_grooming():
     requests_list = GroomingRequest.query.order_by(GroomingRequest.slot.desc()).all()
-    return render_template('admin/grooming.html', active='grooming', grooming=requests_list)
+    now = datetime.now()
+    editable_ids = {
+        req.id for req in requests_list
+        if req.status in GROOMING_ACTIVE_STATUSES and req.slot > now
+    }
+    return render_template(
+        'admin/grooming.html', active='grooming', grooming=requests_list,
+        editable_ids=editable_ids,
+    )
+
+
+@app.route('/admin/grooming/<int:id>/edit', methods=['GET', 'POST'])
+@admin_required
+def admin_grooming_edit(id):
+    req = get_or_404(GroomingRequest, id)
+    current_duration = req.duration_hours or GROOMING_DEFAULT_HOURS
+    if req.status not in GROOMING_ACTIVE_STATUSES or req.slot <= datetime.now():
+        flash('Изменять время и длительность можно только у будущих заявок в статусах «Ожидает» или «Подтверждена».', 'warning')
+        return redirect(url_for('admin_grooming'))
+
+    if request.method == 'POST':
+        errors = []
+        duration_hours = parse_int(request.form.get('duration_hours'))
+        duration_valid = (
+            duration_hours is not None
+            and GROOMING_MIN_HOURS <= duration_hours <= GROOMING_MAX_HOURS
+        )
+        if not duration_valid:
+            errors.append(
+                f'Длительность должна быть целым числом от {GROOMING_MIN_HOURS} до {GROOMING_MAX_HOURS} часов.'
+            )
+        slot_raw = (request.form.get('slot') or '').strip()
+        new_slot = None
+        try:
+            new_slot = datetime.strptime(slot_raw, '%Y-%m-%d %H:%M')
+        except ValueError:
+            errors.append('Выберите время начала.')
+        notice_comment = (request.form.get('notice_comment') or '').strip()
+        if len(notice_comment) > 300:
+            errors.append('Комментарий слишком длинный.')
+
+        if new_slot is not None and duration_valid:
+            if not slot_in_schedule(new_slot, duration_hours):
+                errors.append('Это время не подходит: выберите рабочий день, а окончание услуги должно быть не позже 20:00.')
+            elif grooming_interval_conflicts(new_slot, duration_hours, exclude_id=req.id):
+                errors.append('Это время уже занято другой записью. Выберите свободное время.')
+
+        if errors:
+            for error in errors:
+                flash(error, 'danger')
+            safe_duration = duration_hours if duration_valid else current_duration
+            return redirect(url_for('admin_grooming_edit', id=req.id, duration=safe_duration))
+
+        old_slot = req.slot
+        old_duration = current_duration
+        schedule_changed = new_slot != old_slot or duration_hours != old_duration
+
+        if not schedule_changed:
+            if notice_comment and notice_comment != req.admin_comment:
+                req.admin_comment = notice_comment
+                db.session.commit()
+                flash('Комментарий сохранён. Время и длительность не изменились.', 'success')
+            else:
+                flash('Время и длительность не изменились.', 'info')
+            return redirect(url_for('admin_grooming_edit', id=req.id, duration=duration_hours))
+
+        old_label = _grooming_datetime_range(old_slot, old_duration)
+        new_label = _grooming_datetime_range(new_slot, duration_hours)
+        req.slot = new_slot
+        req.duration_hours = duration_hours
+        if notice_comment:
+            req.admin_comment = notice_comment
+
+        if old_slot != new_slot and old_duration != duration_hours:
+            title = 'Запись на груминг перенесена и изменена'
+        elif old_slot != new_slot:
+            title = 'Запись на груминг перенесена'
+        elif duration_hours > old_duration:
+            title = 'Груминг продлён'
+        else:
+            title = 'Длительность груминга изменена'
+        pet_label = req.pet_name or 'питомец'
+        notice_text = (
+            f'{req.service} для {pet_label}: было {old_label} ({old_duration} ч) → '
+            f'стало {new_label} ({duration_hours} ч).'
+        )
+        if notice_comment:
+            notice_text += f' Комментарий: {notice_comment}'
+        notify(req.user_id, title, notice_text[:500], url_for('profile') + '#grooming')
+        db.session.commit()
+        flash('Время и длительность обновлены. Клиент получил уведомление.', 'success')
+        return redirect(url_for('admin_grooming'))
+
+    duration_hours = parse_int(request.args.get('duration'), current_duration)
+    if duration_hours is None or not GROOMING_MIN_HOURS <= duration_hours <= GROOMING_MAX_HOURS:
+        duration_hours = current_duration
+    available_slots = build_admin_grooming_slots(duration_hours, exclude_id=req.id)
+    current_slot_available = any(item['slot'] == req.slot for item in available_slots)
+    return render_template(
+        'admin/grooming_edit.html', active='grooming', req=req,
+        duration_hours=duration_hours, slots=available_slots,
+        current_duration=current_duration, current_slot_available=current_slot_available,
+    )
 
 
 def _change_grooming_status(req, new_status, admin_comment=None):
@@ -1291,10 +1490,11 @@ def _change_grooming_status(req, new_status, admin_comment=None):
     if admin_comment is not None:
         req.admin_comment = admin_comment
     if changed:
-        when = req.slot.strftime('%d.%m.%Y %H:%M')
+        when = f'{req.slot:%d.%m.%Y} {req.time_range}'
         if new_status == 'Подтверждена':
             notify(req.user_id, 'Груминг подтверждён',
-                   f'{req.service}, {when}. Ждём вас и {req.pet_name}.', url_for('profile') + '#grooming')
+                   f'{req.service}, {when} ({hours_filter(req.duration_hours)}). Ждём вас и {req.pet_name}.',
+                   url_for('profile') + '#grooming')
         elif new_status == 'Отклонена':
             text = f'Заявка на {when} отклонена.'
             if req.admin_comment:
@@ -1648,6 +1848,7 @@ def server_error(e):
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
+        ensure_grooming_schema()
     app.run(
         host=os.environ.get('HOST', '127.0.0.1'),
         port=int(os.environ.get('PORT', '5000')),

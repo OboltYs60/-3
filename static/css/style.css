@@ -902,6 +902,16 @@ textarea.form-control { min-height: 100px; }
 .admin-request-photo { width: 120px; height: 96px; object-fit: cover; border-radius: 14px; border: 1px solid var(--line); }
 .admin-kv { font-size: .84rem; color: var(--brown-2); font-weight: 700; line-height: 1.6; }
 .admin-kv b { color: var(--brown); }
+.grooming-edit-current { background: var(--lime-soft); border-color: rgba(92, 74, 61, .16); }
+.grooming-edit-date { font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; color: var(--brown); line-height: 1.15; }
+.grooming-edit-time { font-size: 1rem; font-weight: 800; color: var(--brown); margin-top: 4px; }
+.grooming-edit-heading { font-size: 1.05rem; font-weight: 800; color: var(--brown); margin: 0 0 10px; }
+.grooming-edit-hint { color: var(--muted); font-size: .82rem; font-weight: 600; line-height: 1.5; }
+.grooming-edit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.duration-pills { display: flex; flex-wrap: wrap; gap: 9px; margin: 0 0 12px; }
+.duration-pill { display: inline-flex; align-items: center; justify-content: center; min-width: 56px; padding: 9px 15px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; color: var(--brown); font-size: .92rem; font-weight: 800; text-decoration: none; transition: .15s; }
+.duration-pill:hover { border-color: var(--brown); background: var(--lime-soft); color: var(--brown); }
+.duration-pill.active { border-color: var(--brown); background: var(--lime); box-shadow: 0 3px 10px -4px rgba(92, 74, 61, .35); }
 
 /* ---------- error ---------- */
 .error-wrap { min-height: 65vh; display: flex; align-items: center; justify-content: center; padding: 40px 16px; }

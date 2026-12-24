@@ -4,7 +4,7 @@ import re
 import tempfile
 import unittest
 from contextlib import redirect_stdout
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 
@@ -17,7 +17,9 @@ for _suffix in ('', '-journal', '-wal', '-shm'):
 os.environ['DATABASE_URL'] = 'sqlite:///' + TEST_DB.replace('\\', '/')
 os.environ['SECRET_KEY'] = 'test-secret-key-for-unit-tests'
 
-from app import app, build_grooming_slots  # noqa: E402
+from app import (  # noqa: E402
+    app, build_admin_grooming_slots, build_grooming_slots, slot_in_schedule,
+)
 from init_db import init_database  # noqa: E402
 from models import (  # noqa: E402
     db, User, Pet, Product, ProductReview, Order, OrderItem,
@@ -342,6 +344,223 @@ class DogCakeFlowTests(unittest.TestCase):
         admin.post(f'/admin/grooming/{req2_id}/reject', data={'csrf_token': token, 'admin_comment': 'К сожалению, мастер занят'})
         with app.app_context():
             self.assertEqual(db.session.get(GroomingRequest, req2_id).status, 'Отклонена')
+
+    def _book_grooming(self, client, slot, service='Стрижка'):
+        token = csrf_from(client, '/grooming')
+        return client.post('/grooming', data={
+            'csrf_token': token, 'pet_id': '1', 'service': service,
+            'slot': slot.strftime('%Y-%m-%d %H:%M'),
+            'phone': '+7 900 000-00-00', 'comment': 'Нужно много времени',
+            'breed': 'Корги', 'age_months': '18',
+        }, follow_redirects=True)
+
+    def test_admin_can_extend_grooming_and_user_sees_notification(self):
+        user_client = app.test_client()
+        login(user_client, 'user@dogcake.ru', 'user123')
+        admin = app.test_client()
+        login(admin, 'admin@dogcake.ru', 'admin123')
+
+        with app.app_context():
+            target = build_admin_grooming_slots(8)[0]['slot']
+            target_raw = target.strftime('%Y-%m-%d %H:%M')
+
+        r = self._book_grooming(user_client, target)
+        self.assertIn('Заявка на груминг отправлена', r.get_data(as_text=True))
+        with app.app_context():
+            req = GroomingRequest.query.order_by(GroomingRequest.id.desc()).first()
+            req_id = req.id
+            self.assertEqual(req.duration_hours, 2)
+            self.assertEqual(req.ends_at, target + timedelta(hours=2))
+
+        # Обычный пользователь не может открыть админскую форму.
+        self.assertEqual(user_client.get(f'/admin/grooming/{req_id}/edit').status_code, 403)
+
+        admin_list = admin.get('/admin/grooming').get_data(as_text=True)
+        self.assertIn('Продлить или перенести', admin_list)
+        self.assertIn(f'/admin/grooming/{req_id}/edit', admin_list)
+
+        edit_html = admin.get(f'/admin/grooming/{req_id}/edit?duration=8').get_data(as_text=True)
+        self.assertIn('8 часов', edit_html)
+        self.assertIn(f'value="{target_raw}" selected', edit_html)
+
+        token = csrf_from(admin, '/admin/grooming')
+        r = admin.post(f'/admin/grooming/{req_id}/edit', data={
+            'csrf_token': token, 'duration_hours': '8', 'slot': target_raw,
+            'notice_comment': 'Длинная шерсть — нужно больше времени.',
+        }, follow_redirects=True)
+        self.assertIn('Время и длительность обновлены', r.get_data(as_text=True))
+
+        with app.app_context():
+            req = db.session.get(GroomingRequest, req_id)
+            self.assertEqual(req.slot, target)
+            self.assertEqual(req.duration_hours, 8)
+            self.assertEqual(req.status, 'Ожидает')
+            self.assertEqual(req.admin_comment, 'Длинная шерсть — нужно больше времени.')
+            self.assertEqual(req.ends_at, target + timedelta(hours=8))
+            notes = Notification.query.filter_by(user_id=2, title='Груминг продлён').all()
+            self.assertEqual(len(notes), 1)
+            self.assertIn('было', notes[0].text)
+            self.assertIn('стало', notes[0].text)
+            self.assertIn('2 ч', notes[0].text)
+            self.assertIn('8 ч', notes[0].text)
+            self.assertIn('Длинная шерсть', notes[0].text)
+
+        profile = user_client.get('/profile').get_data(as_text=True)
+        self.assertIn(
+            f'{target.strftime("%d.%m.%Y")}, {target.strftime("%H:%M")}–'
+            f'{(target + timedelta(hours=8)).strftime("%H:%M")}',
+            profile,
+        )
+        self.assertIn('8 часов', profile)
+        self.assertIn('продлено', profile)
+
+        notes_html = user_client.get('/notifications').get_data(as_text=True)
+        self.assertIn('Груминг продлён', notes_html)
+        self.assertIn('Длинная шерсть', notes_html)
+
+        # Увеличенная запись занимает все пересекающиеся с ней слоты.
+        with app.app_context():
+            same_day = [s for s in build_grooming_slots() if s['date'] == target.date()]
+            self.assertTrue(same_day)
+            for item in same_day:
+                self.assertEqual(item['taken'], item['slot'] < target + timedelta(hours=8))
+
+        r = self._book_grooming(user_client, target + timedelta(hours=2))
+        self.assertIn('уже занят', r.get_data(as_text=True))
+
+    def test_admin_cannot_extend_into_conflict_and_can_reschedule(self):
+        user_client = app.test_client()
+        login(user_client, 'user@dogcake.ru', 'user123')
+        admin = app.test_client()
+        login(admin, 'admin@dogcake.ru', 'admin123')
+
+        with app.app_context():
+            by_day = {}
+            for item in build_grooming_slots():
+                if not item['taken']:
+                    by_day.setdefault(item['date'], []).append(item['slot'])
+            chosen = None
+            for day, starts in by_day.items():
+                starts = sorted(starts)
+                if len(starts) < 2:
+                    continue
+                first, second = starts[0], starts[1]
+                gap = int((second - first).total_seconds() // 3600)
+                conflict_duration = gap + 1
+                if gap <= 6 and slot_in_schedule(first, conflict_duration):
+                    chosen = (first, second, conflict_duration)
+                    break
+            self.assertIsNotNone(chosen, 'Не найдено два свободных слота для проверки конфликта')
+            first_slot, second_slot, conflict_duration = chosen
+
+        self.assertIn('Заявка на груминг отправлена', self._book_grooming(user_client, first_slot).get_data(as_text=True))
+        self.assertIn('Заявка на груминг отправлена', self._book_grooming(user_client, second_slot).get_data(as_text=True))
+        with app.app_context():
+            active = GroomingRequest.query.filter_by(status='Ожидает').order_by(GroomingRequest.id).all()
+            first_id = active[-2].id
+            self.assertEqual(active[-2].slot, first_slot)
+            self.assertEqual(active[-1].slot, second_slot)
+
+        first_raw = first_slot.strftime('%Y-%m-%d %H:%M')
+        conflict_html = admin.get(
+            f'/admin/grooming/{first_id}/edit?duration={conflict_duration}'
+        ).get_data(as_text=True)
+        self.assertNotIn(f'value="{first_raw}"', conflict_html)
+
+        # Продление до пересечения со второй заявкой запрещено.
+        token = csrf_from(admin, '/admin/grooming')
+        r = admin.post(f'/admin/grooming/{first_id}/edit', data={
+            'csrf_token': token, 'duration_hours': str(conflict_duration),
+            'slot': first_raw,
+        }, follow_redirects=True)
+        self.assertIn('уже занято другой записью', r.get_data(as_text=True))
+        with app.app_context():
+            req = db.session.get(GroomingRequest, first_id)
+            self.assertEqual(req.slot, first_slot)
+            self.assertEqual(req.duration_hours, 2)
+            self.assertEqual(
+                Notification.query.filter_by(user_id=2, title='Груминг продлён').count(), 0,
+            )
+
+            free_eight = build_admin_grooming_slots(8, exclude_id=first_id)
+            self.assertTrue(free_eight)
+            new_slot = free_eight[0]['slot']
+
+        # На свободное время перенести можно — с уведомлением клиента.
+        token = csrf_from(admin, '/admin/grooming')
+        r = admin.post(f'/admin/grooming/{first_id}/edit', data={
+            'csrf_token': token, 'duration_hours': '8',
+            'slot': new_slot.strftime('%Y-%m-%d %H:%M'),
+            'notice_comment': 'Перенесли на свободное время.',
+        }, follow_redirects=True)
+        self.assertIn('Время и длительность обновлены', r.get_data(as_text=True))
+        with app.app_context():
+            req = db.session.get(GroomingRequest, first_id)
+            self.assertEqual(req.slot, new_slot)
+            self.assertEqual(req.duration_hours, 8)
+            self.assertEqual(req.admin_comment, 'Перенесли на свободное время.')
+            note = Notification.query.filter_by(
+                user_id=2, title='Запись на груминг перенесена и изменена',
+            ).first()
+            self.assertIsNotNone(note)
+            self.assertIn('было', note.text)
+            self.assertIn('стало', note.text)
+            self.assertIn('8 ч', note.text)
+            old_slot_info = next(
+                item for item in build_grooming_slots() if item['slot'] == first_slot
+            )
+            self.assertFalse(old_slot_info['taken'])
+
+    def test_grooming_edit_validation_boundaries_and_permissions(self):
+        user_client = app.test_client()
+        login(user_client, 'user@dogcake.ru', 'user123')
+        admin = app.test_client()
+        login(admin, 'admin@dogcake.ru', 'admin123')
+        anonymous = app.test_client()
+
+        with app.app_context():
+            target = build_admin_grooming_slots(8)[0]['slot']
+            finished = GroomingRequest.query.filter_by(status='Завершена').first()
+            finished_id = finished.id
+        self._book_grooming(user_client, target)
+        with app.app_context():
+            req_id = GroomingRequest.query.order_by(GroomingRequest.id.desc()).first().id
+        target_raw = target.strftime('%Y-%m-%d %H:%M')
+
+        anon_response = anonymous.get(f'/admin/grooming/{req_id}/edit')
+        self.assertEqual(anon_response.status_code, 302)
+        self.assertIn('/login', anon_response.headers['Location'])
+        r = admin.get(f'/admin/grooming/{finished_id}/edit', follow_redirects=True)
+        self.assertIn('только у будущих заявок', r.get_data(as_text=True))
+        self.assertEqual(admin.post(
+            f'/admin/grooming/{req_id}/edit',
+            data={'duration_hours': '3', 'slot': target_raw},
+        ).status_code, 400)
+
+        token = csrf_from(admin, '/admin/grooming')
+        r = admin.post(f'/admin/grooming/{req_id}/edit', data={
+            'csrf_token': token, 'duration_hours': '9', 'slot': target_raw,
+        }, follow_redirects=True)
+        self.assertIn('от 2 до 8 часов', r.get_data(as_text=True))
+
+        late_slot = datetime.combine(target.date(), time(hour=14))
+        r = admin.post(f'/admin/grooming/{req_id}/edit', data={
+            'csrf_token': token, 'duration_hours': '8',
+            'slot': late_slot.strftime('%Y-%m-%d %H:%M'),
+        }, follow_redirects=True)
+        self.assertIn('не позже 20:00', r.get_data(as_text=True))
+        with app.app_context():
+            req = db.session.get(GroomingRequest, req_id)
+            self.assertEqual(req.slot, target)
+            self.assertEqual(req.duration_hours, 2)
+
+        # Можно и неувеличенную, нечётную длительность.
+        r = admin.post(f'/admin/grooming/{req_id}/edit', data={
+            'csrf_token': token, 'duration_hours': '3', 'slot': target_raw,
+        }, follow_redirects=True)
+        self.assertIn('Время и длительность обновлены', r.get_data(as_text=True))
+        with app.app_context():
+            self.assertEqual(db.session.get(GroomingRequest, req_id).duration_hours, 3)
 
     def test_custom_cake_order_and_admin_approval(self):
         client = app.test_client()

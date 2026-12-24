@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from flask_sqlalchemy import SQLAlchemy
 
 db = SQLAlchemy()
@@ -147,6 +149,7 @@ class GroomingRequest(db.Model):
     age_months = db.Column(db.Integer)
     service = db.Column(db.String(100))
     slot = db.Column(db.DateTime, nullable=False)
+    duration_hours = db.Column(db.Integer, nullable=False, default=2, server_default='2')
     phone = db.Column(db.String(30))
     comment = db.Column(db.Text)
     status = db.Column(db.String(50), default='Ожидает')
@@ -155,6 +158,14 @@ class GroomingRequest(db.Model):
 
     pet = db.relationship('Pet', backref='grooming_requests', lazy=True)
     review = db.relationship('Review', backref='grooming', uselist=False, lazy=True, cascade='all, delete-orphan')
+
+    @property
+    def ends_at(self):
+        return self.slot + timedelta(hours=self.duration_hours or 2)
+
+    @property
+    def time_range(self):
+        return f'{self.slot:%H:%M}–{self.ends_at:%H:%M}'
 
 
 class Review(db.Model):

@@ -131,7 +131,7 @@
                     <div class="record-top">
                         <div>
                             <h3 class="record-title">{{ g.service }} — {{ g.pet_name }}</h3>
-                            <p class="record-sub"><i class="bi bi-calendar-event me-1"></i>{{ g.slot.strftime('%d.%m.%Y') }}, {{ g.slot.strftime('%H:%M') }} · слот 2 часа</p>
+                            <p class="record-sub"><i class="bi bi-calendar-event me-1"></i>{{ g.slot.strftime('%d.%m.%Y') }}, {{ g.time_range }} · {{ g.duration_hours|hours }}{% if g.duration_hours > 2 %} <span class="tag-soft">продлено</span>{% endif %}</p>
                             <p class="record-sub">
                                 {% if g.breed %}Порода: {{ g.breed }}{% endif %}
                                 {% if g.age_months is not none %} · {{ g.age_months }} мес.{% endif %}

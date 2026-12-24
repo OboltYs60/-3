@@ -3,7 +3,7 @@ from datetime import date, datetime, timedelta
 
 from werkzeug.security import generate_password_hash
 
-from app import app
+from app import app, ensure_grooming_schema
 from models import (
     db, User, Pet, Category, Product, ProductImage, Order, OrderItem,
     GroomingRequest, Review, ProductReview, CustomCakeRequest,
@@ -16,6 +16,7 @@ def init_database(reset=True):
         if reset:
             db.drop_all()
         db.create_all()
+        ensure_grooming_schema()
         if not reset and User.query.first() is not None:
             return False
 
@@ -138,7 +139,7 @@ def init_database(reset=True):
             user_id=demo_user.id, pet_id=pet.id, pet_name='Бублик', species='Собака',
             breed='Корги', age_months=18, service='Комплексный уход',
             slot=datetime.now() - timedelta(days=2), phone='+7 900 000-00-00',
-            comment='Всё прошло отлично!', status='Завершена',
+            comment='Всё прошло отлично!', status='Завершена', duration_hours=2,
         )
         db.session.add(req)
         db.session.commit()

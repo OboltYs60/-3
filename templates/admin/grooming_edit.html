@@ -1,0 +1,108 @@
+{% extends 'admin/base.html' %}
+{% block title %}Время и длительность груминга — админ-панель Dog Cake{% endblock %}
+
+{% block admin_content %}
+{% set status_classes = {'Ожидает': 'status-wait', 'Подтверждена': 'status-ok', 'Отклонена': 'status-cancel', 'Завершена': 'status-finish'} %}
+<div class="panel-head">
+    <div>
+        <a href="{{ url_for('admin_grooming') }}" class="text-decoration-none small fw-bold"><i class="bi bi-arrow-left"></i> Ко всем заявкам</a>
+        <h2 class="admin-section-title mt-2 mb-0">Время и длительность</h2>
+        <p class="text-muted-soft small mt-1 mb-0">Заявка №{{ req.id }} · {{ req.pet_name or 'питомец' }} · {{ req.client.full_name if req.client else '—' }}</p>
+    </div>
+    <span class="status-pill {{ status_classes.get(req.status, 'status-wait') }}">{{ req.status }}</span>
+</div>
+
+<div class="admin-order-card grooming-edit-current">
+    <div class="row g-3 align-items-center">
+        <div class="col-md-5">
+            <div class="eyebrow mb-1"><i class="bi bi-calendar-event"></i> Сейчас в записи</div>
+            <div class="grooming-edit-date">{{ req.slot.strftime('%d.%m.%Y') }}</div>
+            <div class="grooming-edit-time">{{ req.slot.strftime('%H:%M') }}–{{ req.ends_at.strftime('%H:%M') }} · {{ req.duration_hours|hours }}</div>
+        </div>
+        <div class="col-md-7">
+            <p class="admin-order-meta mb-1"><b>Услуга:</b> {{ req.service }}</p>
+            <p class="admin-order-meta mb-1"><b>Питомец:</b> {{ req.pet_name or '—' }}{% if req.breed %} · {{ req.breed }}{% endif %}</p>
+            <p class="admin-order-meta mb-0"><b>Телефон:</b> {{ req.phone or '—' }}</p>
+            {% if req.comment %}<p class="admin-order-meta mb-0 mt-1"><b>Комментарий клиента:</b> {{ req.comment }}</p>{% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="admin-card">
+    <div class="eyebrow"><i class="bi bi-hourglass-split"></i> Шаг 1 · Длительность</div>
+    <h3 class="grooming-edit-heading">Сколько времени нужно питомцу?</h3>
+    <p class="text-muted-soft small mb-3">Можно продлить запись или сделать её короче. После выбора длительности список свободного времени ниже обновится.</p>
+    <div class="duration-pills" role="group" aria-label="Выберите длительность">
+        {% for h in range(2, 9) %}
+        <a class="duration-pill {% if h == duration_hours %}active{% endif %}"
+           href="{{ url_for('admin_grooming_edit', id=req.id, duration=h) }}"
+           aria-pressed="{{ 'true' if h == duration_hours else 'false' }}">{{ h }} ч</a>
+        {% endfor %}
+    </div>
+    <p class="grooming-edit-hint mb-0">
+        {% if duration_hours == current_duration %}
+        Сейчас выбрана текущая длительность — {{ duration_hours|hours }}.
+        {% else %}
+        Новая длительность — {{ duration_hours|hours }}. Текущая: {{ current_duration|hours }}.
+        {% endif %}
+    </p>
+</div>
+
+<div class="admin-card">
+    <div class="eyebrow"><i class="bi bi-calendar2-week"></i> Шаг 2 · Свободное время</div>
+    {% if slots %}
+    <h3 class="grooming-edit-heading">Выберите новое время начала</h3>
+    <p class="text-muted-soft small mb-3">
+        Показаны только свободные интервалы на {{ duration_hours|hours }} в пределах следующих 31 дня.
+        Занятые заявки в списке отсутствуют. Текущее время выделено, если оно подходит.
+    </p>
+    {% if not current_slot_available %}
+    <div class="lead-note mb-3">
+        <i class="bi bi-info-circle"></i>
+        <span>Текущее время {{ req.slot.strftime('%d.%m.%Y') }}, {{ req.time_range }} не подходит для длительности {{ duration_hours|hours }}. Выберите свободное время из списка ниже.</span>
+    </div>
+    {% endif %}
+    <form method="post" action="{{ url_for('admin_grooming_edit', id=req.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="duration_hours" value="{{ duration_hours }}">
+        <div class="mb-3">
+            <label class="form-label" for="grooming-edit-slot">Дата и время начала</label>
+            <select class="form-select" id="grooming-edit-slot" name="slot" required>
+                <option value="">Выберите свободное время</option>
+                {% for day, day_slots in slots|groupby('date') %}
+                <optgroup label="{{ day.strftime('%d.%m.%Y') }} · {{ weekdays[day.weekday()] }}">
+                    {% for slot in day_slots %}
+                    <option value="{{ slot.slot.strftime('%Y-%m-%d %H:%M') }}" {% if slot.slot == req.slot %}selected{% endif %}>
+                        {{ slot.time }}{% if slot.slot == req.slot %} — текущее время{% endif %}
+                    </option>
+                    {% endfor %}
+                </optgroup>
+                {% endfor %}
+            </select>
+            <div class="form-text">Например, для 8 часов будут показаны только дни, где услуга успевает закончиться до 20:00.</div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="grooming-edit-comment">Комментарий к изменению</label>
+            <textarea class="form-control" id="grooming-edit-comment" name="notice_comment" rows="2" maxlength="300"
+                      placeholder="Например: «Вашей собаке нужно больше времени — продлили запись до 18:00»"></textarea>
+            <div class="form-text">Необязательно. Если заполнить, клиент увидит комментарий в уведомлении. Старый комментарий администратора сохранится, если поле оставить пустым.</div>
+        </div>
+        {% if req.admin_comment %}
+        <p class="grooming-edit-hint mb-3"><b>Последний комментарий администратора:</b> {{ req.admin_comment }}</p>
+        {% endif %}
+        <div class="grooming-edit-actions">
+            <button class="btn-brand" type="submit"><i class="bi bi-send-check"></i> Сохранить и уведомить клиента</button>
+            <a href="{{ url_for('admin_grooming') }}" class="btn-ghost">Отмена</a>
+        </div>
+        <p class="grooming-edit-hint mt-2 mb-0">Статус заявки не меняется: подтвердите или завершите её отдельно после сохранения.</p>
+    </form>
+    {% else %}
+    <h3 class="grooming-edit-heading">Свободного времени не нашлось</h3>
+    <div class="lead-note mb-3">
+        <i class="bi bi-calendar-x"></i>
+        <span>Для длительности {{ duration_hours|hours }} в течение ближайших 31 дня нет свободного времени. Попробуйте выбрать меньшую длительность в шаге 1.</span>
+    </div>
+    <a href="{{ url_for('admin_grooming') }}" class="btn-ghost">Вернуться к заявкам</a>
+    {% endif %}
+</div>
+{% endblock %}
