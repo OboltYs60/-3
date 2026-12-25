@@ -49,6 +49,11 @@
                     <h3 class="admin-order-title">{{ r.author.full_name if r.author else 'Пользователь' }} · {{ r.product.name if r.product else 'Товар удалён' }} <span class="stars ms-1">★ {{ r.rating }}</span></h3>
                     <p class="admin-order-meta">{{ r.created_at.strftime('%d.%m.%Y %H:%M') if r.created_at else '' }}</p>
                     <p class="admin-order-meta">{{ r.text }}</p>
+                    {% if r.image_url %}
+                    <a class="d-inline-block mt-2" href="{{ r.image_url|image_src }}" target="_blank" rel="noopener" aria-label="Открыть фото из отзыва">
+                        <img class="admin-review-photo" src="{{ r.image_url|image_src }}" alt="Фото из отзыва" loading="lazy">
+                    </a>
+                    {% endif %}
                 </div>
                 <div class="admin-actions">
                     <span class="admin-pill {{ 'off' if r.is_hidden else 'on' }}">{{ 'Скрыт' if r.is_hidden else 'Опубликован' }}</span>

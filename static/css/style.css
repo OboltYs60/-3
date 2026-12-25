@@ -732,6 +732,9 @@ textarea.form-control { min-height: 100px; }
 .review-author { font-weight: 800; color: var(--brown); display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
 .review-date { color: var(--muted); font-size: .78rem; font-weight: 600; }
 .review-text { color: var(--brown-2); margin: 4px 0 0; font-size: .92rem; }
+.review-photo-link { display: block; width: fit-content; max-width: 100%; margin: 10px 0 7px; border: 4px solid #fff; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-sm); }
+.review-photo { display: block; width: 280px; max-width: 100%; height: 190px; object-fit: cover; transition: transform .3s ease; }
+.review-photo-link:hover .review-photo { transform: scale(1.03); }
 .verified-badge { font-size: .68rem; background: var(--lime-soft); color: var(--brown); border-radius: 99px; padding: 3px 9px; font-weight: 800; }
 .rating-summary { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 .rating-big { font-family: var(--font-display); font-weight: 700; font-size: 2rem; color: var(--brown); line-height: 1; }
@@ -900,6 +903,7 @@ textarea.form-control { min-height: 100px; }
 .admin-inline-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .admin-inline-form .form-select, .admin-inline-form .form-control { padding: 7px 10px; font-size: .82rem; border-radius: 10px; }
 .admin-request-photo { width: 120px; height: 96px; object-fit: cover; border-radius: 14px; border: 1px solid var(--line); }
+.admin-review-photo { width: 104px; height: 96px; object-fit: cover; border-radius: 14px; border: 1px solid var(--line); background: #fff; }
 .admin-kv { font-size: .84rem; color: var(--brown-2); font-weight: 700; line-height: 1.6; }
 .admin-kv b { color: var(--brown); }
 .grooming-edit-current { background: var(--lime-soft); border-color: rgba(92, 74, 61, .16); }

@@ -562,6 +562,99 @@ class DogCakeFlowTests(unittest.TestCase):
         with app.app_context():
             self.assertEqual(db.session.get(GroomingRequest, req_id).duration_hours, 3)
 
+    def test_product_review_with_photo_and_admin_moderation(self):
+        client = app.test_client()
+        login(client, 'user@dogcake.ru', 'user123')
+        with app.app_context():
+            order = Order(
+                user_id=2, status='Доставлен', total=500,
+                address='г. Ижевск, ул. Тестовая, 1', phone='+7 900 000-00-00',
+            )
+            db.session.add(order)
+            db.session.flush()
+            db.session.add(OrderItem(order_id=order.id, product_id=1, qty=1, price=500))
+            db.session.commit()
+
+        page = client.get('/product/1').get_data(as_text=True)
+        self.assertIn('enctype="multipart/form-data"', page)
+        self.assertIn('name="photo"', page)
+        self.assertIn('Фото к отзыву', page)
+
+        with open(os.path.join(app.root_path, 'static', 'img', 'cookie.jpg'), 'rb') as fh:
+            photo_bytes = fh.read()
+        token = csrf_from(client, '/product/1')
+        r = client.post('/product/1/review', data={
+            'csrf_token': token, 'rating': '5',
+            'text': 'Очень вкусный торт, пёс в восторге!',
+            'photo': (io.BytesIO(photo_bytes), 'review.jpg'),
+        }, content_type='multipart/form-data', follow_redirects=True)
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('Фото опубликовано', r.get_data(as_text=True))
+
+        with app.app_context():
+            review = ProductReview.query.filter_by(user_id=2, product_id=1).first()
+            self.assertIsNotNone(review)
+            self.assertTrue(review.image_url.startswith('uploads/reviews/'))
+            review_id = review.id
+            filename = os.path.basename(review.image_url)
+            photo_path = os.path.join(app.config['REVIEW_UPLOAD_FOLDER'], filename)
+            self.assertTrue(os.path.isfile(photo_path))
+
+        photo_url = f'/static/uploads/reviews/{filename}'
+        page = client.get('/product/1').get_data(as_text=True)
+        self.assertIn('class="review-photo"', page)
+        self.assertIn(f'src="{photo_url}"', page)
+        photo_response = client.get(photo_url)
+        self.assertEqual(photo_response.status_code, 200)
+        photo_response.close()
+
+        admin = app.test_client()
+        login(admin, 'admin@dogcake.ru', 'admin123')
+        admin_html = admin.get('/admin/reviews').get_data(as_text=True)
+        self.assertIn(photo_url, admin_html)
+        self.assertIn('admin-review-photo', admin_html)
+
+        token = csrf_from(admin, '/admin/reviews')
+        r = admin.post(f'/admin/reviews/product/{review_id}/toggle', data={'csrf_token': token}, follow_redirects=True)
+        self.assertIn('Статус отзыва изменён', r.get_data(as_text=True))
+        self.assertNotIn(photo_url, client.get('/product/1').get_data(as_text=True))
+
+        token = csrf_from(admin, '/admin/reviews')
+        admin.post(f'/admin/reviews/product/{review_id}/toggle', data={'csrf_token': token}, follow_redirects=True)
+        self.assertIn(photo_url, client.get('/product/1').get_data(as_text=True))
+
+        token = csrf_from(admin, '/admin/reviews')
+        r = admin.post(f'/admin/reviews/product/{review_id}/delete', data={'csrf_token': token}, follow_redirects=True)
+        self.assertIn('Отзыв удалён', r.get_data(as_text=True))
+        with app.app_context():
+            self.assertIsNone(db.session.get(ProductReview, review_id))
+        self.assertFalse(os.path.isfile(photo_path))
+
+    def test_product_review_rejects_invalid_photo(self):
+        client = app.test_client()
+        login(client, 'user@dogcake.ru', 'user123')
+        with app.app_context():
+            order = Order(
+                user_id=2, status='Доставлен', total=500,
+                address='г. Ижевск, ул. Тестовая, 1', phone='+7 900 000-00-00',
+            )
+            db.session.add(order)
+            db.session.flush()
+            db.session.add(OrderItem(order_id=order.id, product_id=1, qty=1, price=500))
+            db.session.commit()
+            before_files = set(os.listdir(app.config['REVIEW_UPLOAD_FOLDER']))
+
+        token = csrf_from(client, '/product/1')
+        r = client.post('/product/1/review', data={
+            'csrf_token': token, 'rating': '5', 'text': 'Попытка с плохим файлом',
+            'photo': (io.BytesIO(b'not an image'), 'evil.jpg'),
+        }, content_type='multipart/form-data', follow_redirects=True)
+        self.assertIn('только фото в формате', r.get_data(as_text=True))
+        with app.app_context():
+            self.assertIsNone(ProductReview.query.filter_by(user_id=2, product_id=1).first())
+            after_files = set(os.listdir(app.config['REVIEW_UPLOAD_FOLDER']))
+        self.assertEqual(before_files, after_files)
+
     def test_custom_cake_order_and_admin_approval(self):
         client = app.test_client()
         login(client, 'user@dogcake.ru', 'user123')

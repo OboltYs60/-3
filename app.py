@@ -52,13 +52,15 @@ app.config['MAX_CONTENT_LENGTH'] = 8 * 1024 * 1024
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['UPLOAD_FOLDER'] = os.path.join(BASE_DIR, 'static', 'uploads')
+app.config['REVIEW_UPLOAD_FOLDER'] = os.path.join(BASE_DIR, 'static', 'uploads', 'reviews')
 app.config['PRODUCT_UPLOAD_FOLDER'] = os.path.join(BASE_DIR, 'static', 'img')
 app.config['PARTNER_UPLOAD_FOLDER'] = os.path.join(BASE_DIR, 'static', 'partners')
 app.config['GALLERY_UPLOAD_FOLDER'] = os.path.join(BASE_DIR, 'static', 'gallery')
 
 for _folder in (
     app.config['UPLOAD_FOLDER'], app.config['PRODUCT_UPLOAD_FOLDER'],
-    app.config['PARTNER_UPLOAD_FOLDER'], app.config['GALLERY_UPLOAD_FOLDER']
+    app.config['PARTNER_UPLOAD_FOLDER'], app.config['GALLERY_UPLOAD_FOLDER'],
+    app.config['REVIEW_UPLOAD_FOLDER'],
 ):
     os.makedirs(_folder, exist_ok=True)
 
@@ -111,19 +113,31 @@ BREEDS = sorted(set([
 PHONE_RE = re.compile(r'^[0-9+()\-\s]{10,30}$')
 EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$')
 CODE_RE = re.compile(r'^[A-Z0-9_-]{3,30}$')
-_grooming_schema_ready = False
+_schema_ready = False
 
 
-def ensure_grooming_schema():
-    """Добавляет duration_hours в базу, созданную до появления длительности."""
+def ensure_schema():
+    """Лёгкая миграция существующей базы под новые поля."""
     inspector = inspect(db.engine)
-    if 'grooming_requests' not in inspector.get_table_names():
-        return
-    columns = {column['name'] for column in inspector.get_columns('grooming_requests')}
-    if 'duration_hours' not in columns:
-        db.session.execute(text(
-            'ALTER TABLE grooming_requests ADD COLUMN duration_hours INTEGER NOT NULL DEFAULT 2'
-        ))
+    tables = set(inspector.get_table_names())
+    statements = []
+    if 'grooming_requests' in tables:
+        grooming_columns = {
+            column['name'] for column in inspector.get_columns('grooming_requests')
+        }
+        if 'duration_hours' not in grooming_columns:
+            statements.append(
+                'ALTER TABLE grooming_requests ADD COLUMN duration_hours INTEGER NOT NULL DEFAULT 2'
+            )
+    if 'product_reviews' in tables:
+        review_columns = {
+            column['name'] for column in inspector.get_columns('product_reviews')
+        }
+        if 'image_url' not in review_columns:
+            statements.append('ALTER TABLE product_reviews ADD COLUMN image_url VARCHAR(300)')
+    for statement in statements:
+        db.session.execute(text(statement))
+    if statements:
         db.session.commit()
 
 
@@ -169,11 +183,11 @@ def csrf_protect():
 
 
 @app.before_request
-def grooming_schema_guard():
-    global _grooming_schema_ready
-    if not _grooming_schema_ready:
-        ensure_grooming_schema()
-        _grooming_schema_ready = True
+def schema_guard():
+    global _schema_ready
+    if not _schema_ready:
+        ensure_schema()
+        _schema_ready = True
 
 
 @app.template_filter('money')
@@ -311,6 +325,19 @@ def save_image(file, folder):
     name = f'{uuid.uuid4().hex}.{ext}'
     file.save(os.path.join(folder, name))
     return name
+
+
+def delete_review_image(image_url):
+    """Удаляет загруженное фото отзыва; внешние/демо-картинки не трогает."""
+    prefix = 'uploads/reviews/'
+    if not image_url or not str(image_url).startswith(prefix):
+        return
+    path = os.path.join(app.config['REVIEW_UPLOAD_FOLDER'], os.path.basename(str(image_url)))
+    try:
+        if os.path.isfile(path):
+            os.remove(path)
+    except OSError:
+        pass
 
 
 def valid_phone(value):
@@ -511,9 +538,20 @@ def add_product_review(id):
     if ProductReview.query.filter_by(user_id=user.id, product_id=product.id).first():
         flash('Вы уже оставляли отзыв об этом товаре.', 'info')
         return redirect(url_for('product_detail', id=id) + '#reviews')
-    db.session.add(ProductReview(user_id=user.id, product_id=product.id, rating=rating, text=text))
+    image_url = None
+    photo = request.files.get('photo')
+    if photo and photo.filename:
+        saved_name = save_image(photo, app.config['REVIEW_UPLOAD_FOLDER'])
+        if not saved_name:
+            flash('Можно загрузить только фото в формате JPG, PNG, GIF или WEBP.', 'danger')
+            return redirect(url_for('product_detail', id=id) + '#reviews')
+        image_url = f'uploads/reviews/{saved_name}'
+    db.session.add(ProductReview(
+        user_id=user.id, product_id=product.id, rating=rating, text=text,
+        image_url=image_url,
+    ))
     db.session.commit()
-    flash('Спасибо за отзыв!', 'success')
+    flash('Спасибо за отзыв! Фото опубликовано.' if image_url else 'Спасибо за отзыв!', 'success')
     return redirect(url_for('product_detail', id=id) + '#reviews')
 
 
@@ -1343,6 +1381,8 @@ def admin_product_delete(id):
     if product.order_items:
         flash('Товар уже есть в заказах. Снимите галочку «Показывать на сайте», чтобы скрыть его.', 'warning')
         return redirect(url_for('admin_products'))
+    for review in product.reviews:
+        delete_review_image(review.image_url)
     db.session.delete(product)
     db.session.commit()
     flash('Товар удалён.', 'info')
@@ -1607,6 +1647,8 @@ def admin_review_delete(kind, id):
     if model is None:
         abort(404)
     review = get_or_404(model, id)
+    if kind == 'product':
+        delete_review_image(review.image_url)
     db.session.delete(review)
     db.session.commit()
     flash('Отзыв удалён.', 'info')
@@ -1848,7 +1890,7 @@ def server_error(e):
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
-        ensure_grooming_schema()
+        ensure_schema()
     app.run(
         host=os.environ.get('HOST', '127.0.0.1'),
         port=int(os.environ.get('PORT', '5000')),

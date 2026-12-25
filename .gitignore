@@ -11,6 +11,8 @@ venv/
 *.log
 static/uploads/*
 !static/uploads/.gitkeep
+!static/uploads/reviews/
+!static/uploads/reviews/.gitkeep
 static/partners/*
 !static/partners/.gitkeep
 static/gallery/*

@@ -3,7 +3,7 @@ from datetime import date, datetime, timedelta
 
 from werkzeug.security import generate_password_hash
 
-from app import app, ensure_grooming_schema
+from app import app, ensure_schema
 from models import (
     db, User, Pet, Category, Product, ProductImage, Order, OrderItem,
     GroomingRequest, Review, ProductReview, CustomCakeRequest,
@@ -16,7 +16,7 @@ def init_database(reset=True):
         if reset:
             db.drop_all()
         db.create_all()
-        ensure_grooming_schema()
+        ensure_schema()
         if not reset and User.query.first() is not None:
             return False
 
@@ -151,6 +151,7 @@ def init_database(reset=True):
         db.session.add(ProductReview(
             user_id=demo_user.id, product_id=cookie.id, rating=5,
             text='Палочки из куриной печени — любимое поощрение. Хватит надолго.',
+            image_url='img/cookie.jpg',
         ))
 
         gallery = [

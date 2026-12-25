@@ -189,6 +189,7 @@ class ProductReview(db.Model):
     product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=False)
     rating = db.Column(db.Integer, nullable=False, default=5)
     text = db.Column(db.Text)
+    image_url = db.Column(db.String(300))
     is_hidden = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, server_default=db.func.now())
 

@@ -134,7 +134,7 @@
         {% if can_leave_review %}
         <div class="review-form" data-reveal>
             <h3 class="panel-title mb-3">Оставить отзыв</h3>
-            <form method="post" action="{{ url_for('add_product_review', id=product.id) }}">
+            <form method="post" action="{{ url_for('add_product_review', id=product.id) }}" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="row g-3">
                     <div class="col-md-3">
@@ -150,6 +150,11 @@
                     <div class="col-md-9">
                         <label class="form-label" for="review-text">Ваш отзыв</label>
                         <textarea class="form-control" id="review-text" name="text" rows="2" maxlength="1200" required></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="review-photo">Фото к отзыву</label>
+                        <input class="form-control" type="file" id="review-photo" name="photo" accept="image/jpeg,image/png,image/gif,image/webp">
+                        <div class="form-text">Необязательно. JPG, PNG, GIF или WEBP до 8 МБ — один файл.</div>
                     </div>
                 </div>
                 <button class="btn-brand btn-sm-rounded mt-3" type="submit">Опубликовать отзыв</button>
@@ -170,6 +175,11 @@
                     <span class="stars">{% for i in range(1, 6) %}{% if i <= r.rating %}★{% else %}<span class="empty">★</span>{% endif %}{% endfor %}</span>
                 </div>
                 <p class="review-text">{{ r.text }}</p>
+                {% if r.image_url %}
+                <a class="review-photo-link" href="{{ r.image_url|image_src }}" target="_blank" rel="noopener" aria-label="Открыть фото из отзыва">
+                    <img class="review-photo" src="{{ r.image_url|image_src }}" alt="Фото из отзыва {{ r.author.full_name }}" loading="lazy">
+                </a>
+                {% endif %}
                 <span class="review-date">{{ r.created_at.strftime('%d.%m.%Y') if r.created_at else '' }}</span>
             </div>
             {% endfor %}
