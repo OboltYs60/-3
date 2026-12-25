@@ -1,0 +1,84 @@
+@startuml
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultTextAlignment center
+skinparam usecase {
+  BackgroundColor #F8FAFC
+  BorderColor #475569
+  FontColor #0F172A
+}
+skinparam actor {
+  BackgroundColor #E2E8F0
+  BorderColor #334155
+}
+
+title Dog Cake v2.2 — диаграмма вариантов использования
+
+actor "Гость" as Guest
+actor "Пользователь" as User
+actor "Администратор" as Admin
+
+Guest <|-- User
+User <|-- Admin
+
+rectangle "Dog Cake v2.2 — границы системы" {
+  usecase "Просмотр каталога и карточки товара" as UC_Catalog
+  usecase "Поиск, фильтры, сортировка" as UC_Search
+  usecase "Регистрация" as UC_Register
+  usecase "Вход и выход" as UC_Login
+  usecase "Корзина" as UC_Cart
+  usecase "Применить промокод" as UC_Promo
+  usecase "Оформить заказ" as UC_Order
+  usecase "Профиль и питомцы" as UC_Profile
+  usecase "Записаться на груминг" as UC_Groom
+  usecase "Проверить занятость слота" as UC_SlotCheck
+  usecase "Оставить отзыв о товаре" as UC_ProductReview
+  usecase "Загрузить фото к отзыву" as UC_Photo
+  usecase "Оставить отзыв о груминге" as UC_GroomReview
+  usecase "Заказать индивидуальный торт" as UC_Cake
+  usecase "Уведомления" as UC_Notify
+
+  usecase "Управлять товарами и категориями" as UC_AdminProducts
+  usecase "Управлять заказами" as UC_AdminOrders
+  usecase "Управлять грумингом" as UC_AdminGroom
+  usecase "Управлять заявками на торты" as UC_AdminCakes
+  usecase "Модерировать отзывы" as UC_AdminReviews
+  usecase "Управлять промокодами" as UC_AdminPromo
+  usecase "Управлять партнёрами, галереей и FAQ" as UC_AdminContent
+  usecase "Управлять пользователями" as UC_AdminUsers
+}
+
+Guest --> UC_Catalog
+Guest --> UC_Search
+Guest --> UC_Register
+Guest --> UC_Login
+
+User --> UC_Cart
+User --> UC_Order
+User --> UC_Profile
+User --> UC_Groom
+User --> UC_ProductReview
+User --> UC_GroomReview
+User --> UC_Cake
+User --> UC_Notify
+
+Admin --> UC_AdminProducts
+Admin --> UC_AdminOrders
+Admin --> UC_AdminGroom
+Admin --> UC_AdminCakes
+Admin --> UC_AdminReviews
+Admin --> UC_AdminPromo
+Admin --> UC_AdminContent
+Admin --> UC_AdminUsers
+
+UC_Promo ..> UC_Order : <<extend>>
+UC_Photo ..> UC_ProductReview : <<extend>>
+UC_ProductReview ..> UC_Order : <<include>>
+UC_GroomReview ..> UC_Groom : <<include>>
+UC_Groom ..> UC_SlotCheck : <<include>>
+
+note bottom of UC_ProductReview : Отзыв доступен только после покупки товара
+note bottom of UC_GroomReview : Отзыв доступен после завершённого груминга
+@enduml

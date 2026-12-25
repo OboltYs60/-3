@@ -3,6 +3,12 @@
 Dog Cake — учебный веб-сервис для домашней кондитерской из Ижевска.  
 Проект развивает исходную версию сайта до полноценного сервиса: лакомства для собак, индивидуальный торт на заказ, онлайн-запись на груминг, отзывы, промокоды, уведомления и админ-панель.
 
+## Документация
+
+- **Презентация проекта (PDF, 10 слайдов):** [DogCake_Presentation_10_slides.pdf](docs/presentation/DogCake_Presentation_10_slides.pdf) · [исходник PPTX](docs/presentation/DogCake_Presentation_10_slides.pptx)
+- **Word-документ «Краткое описание функционала»:** [DOCX](docs/word/DogCake_Краткое_описание_функционала.docx) · [PDF-копия](docs/word/DogCake_Краткое_описание_функционала.pdf)
+- **UML-диаграммы:** [исходники PlantUML и PNG-превью](docs/uml/README.md) — use case, компоненты, классы, ER, последовательности, деятельность, развёртывание.
+
 ## Скриншоты
 
 <img src="docs/screenshots/home.png" alt="Главная страница Dog Cake v2" width="100%">

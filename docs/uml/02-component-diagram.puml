@@ -1,0 +1,49 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam componentStyle uml2
+skinparam packageStyle rectangle
+skinparam component {
+  BackgroundColor #EFF6FF
+  BorderColor #475569
+}
+skinparam database {
+  BackgroundColor #ECFDF5
+  BorderColor #047857
+}
+
+title Dog Cake v2.2 — диаграмма компонентов
+
+package "Клиентская сторона" {
+  component "Браузер\nHTML + Bootstrap 5 + JavaScript" as Browser
+}
+
+package "Flask-приложение Dog Cake v2.2" {
+  component "Контроллеры\napp.py: маршруты" as Routes
+  component "Аутентификация,\nроли и CSRF" as Auth
+  component "Бизнес-логика\nкорзина · заказы · груминг\nторты · отзывы · промокоды" as Logic
+  component "Jinja2-шаблоны" as Templates
+  component "Статические ресурсы\nCSS, JS, изображения" as Static
+  component "SQLAlchemy-модели" as Models
+  component "Загрузка и проверка\nизображений" as Uploads
+  database "SQLite\ninstance/zooshop.db" as DB
+  folder "Файлы загрузок\nstatic/uploads" as Files
+}
+
+cloud "ВКонтакте" as VK {
+  component "Виджет ленты сообщества" as VKWidget
+}
+
+Browser --> Routes : HTTP(S)
+Routes --> Auth
+Routes --> Logic
+Routes --> Templates
+Routes --> Static : раздача /static
+Logic --> Models
+Models --> DB
+Logic --> Uploads
+Uploads --> Files
+Templates --> Files
+Browser ..> VKWidget : встроенный виджет ленты
+VKWidget ..> VK
+@enduml

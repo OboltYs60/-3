@@ -1,0 +1,229 @@
+@startuml
+hide circle
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam linetype ortho
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #475569
+}
+
+title Dog Cake v2.2 — ER-диаграмма (логическая модель данных)
+
+entity "users" as users {
+  * id : INT <<PK>>
+  --
+  * email : VARCHAR(120) <<UQ>>
+  * phone : VARCHAR(30)
+  * password_hash : VARCHAR(255)
+  * full_name : VARCHAR(120)
+  * role : VARCHAR(20)
+  created_at : DATETIME
+}
+
+entity "pets" as pets {
+  * id : INT <<PK>>
+  --
+  * user_id : INT <<FK>>
+  * name : VARCHAR(60)
+  species : VARCHAR(40)
+  breed : VARCHAR(100)
+  age_months : INT
+  weight_kg : FLOAT
+  phone : VARCHAR(30)
+  photo_url : VARCHAR(300)
+}
+
+entity "categories" as categories {
+  * id : INT <<PK>>
+  --
+  * name : VARCHAR(100)
+  * slug : VARCHAR(100) <<UQ>>
+}
+
+entity "products" as products {
+  * id : INT <<PK>>
+  --
+  category_id : INT <<FK>>
+  * name : VARCHAR(200)
+  brand : VARCHAR(100)
+  description : TEXT
+  composition : VARCHAR(500)
+  weight_info : VARCHAR(100)
+  unit : VARCHAR(40)
+  * price : DECIMAL(10,2)
+  discount : INT
+  stock : INT
+  is_featured : BOOL
+  * is_active : BOOL
+  * views : INT
+  image_url : VARCHAR(300)
+  created_at : DATETIME
+}
+
+entity "product_images" as product_images {
+  * id : INT <<PK>>
+  --
+  * product_id : INT <<FK>>
+  * image_url : VARCHAR(300)
+}
+
+entity "orders" as orders {
+  * id : INT <<PK>>
+  --
+  * user_id : INT <<FK>>
+  created_at : DATETIME
+  status : VARCHAR(50)
+  total : DECIMAL(10,2)
+  * address : VARCHAR(300)
+  phone : VARCHAR(30)
+  comment : TEXT
+  preferred_date : DATE
+  promo_code : VARCHAR(50)
+  promo_discount : DECIMAL(10,2)
+}
+
+entity "order_items" as order_items {
+  * id : INT <<PK>>
+  --
+  * order_id : INT <<FK>>
+  * product_id : INT <<FK>>
+  * qty : INT
+  * price : DECIMAL(10,2)
+}
+
+entity "grooming_requests" as grooming_requests {
+  * id : INT <<PK>>
+  --
+  * user_id : INT <<FK>>
+  pet_id : INT <<FK>>
+  pet_name : VARCHAR(60)
+  species : VARCHAR(40)
+  breed : VARCHAR(100)
+  age_months : INT
+  service : VARCHAR(100)
+  * slot : DATETIME
+  * duration_hours : INT
+  phone : VARCHAR(30)
+  comment : TEXT
+  status : VARCHAR(50)
+  admin_comment : VARCHAR(300)
+  created_at : DATETIME
+}
+
+entity "reviews" as reviews {
+  * id : INT <<PK>>
+  --
+  * user_id : INT <<FK>>
+  * grooming_id : INT <<FK>>
+  * rating : INT
+  text : TEXT
+  is_hidden : BOOL
+  created_at : DATETIME
+}
+
+entity "product_reviews" as product_reviews {
+  * id : INT <<PK>>
+  --
+  * user_id : INT <<FK>>
+  * product_id : INT <<FK>>
+  * rating : INT
+  text : TEXT
+  image_url : VARCHAR(300)
+  is_hidden : BOOL
+  created_at : DATETIME
+}
+
+entity "custom_cake_requests" as custom_cake_requests {
+  * id : INT <<PK>>
+  --
+  * user_id : INT <<FK>>
+  * pet_name : VARCHAR(60)
+  * filling : VARCHAR(100)
+  * shape : VARCHAR(50)
+  * weight_grams : INT
+  inscription : VARCHAR(120)
+  decoration : TEXT
+  * preferred_date : DATE
+  phone : VARCHAR(30)
+  photo_url : VARCHAR(300)
+  estimated_price : DECIMAL(10,2)
+  status : VARCHAR(50)
+  admin_comment : VARCHAR(300)
+  created_at : DATETIME
+}
+
+entity "notifications" as notifications {
+  * id : INT <<PK>>
+  --
+  * user_id : INT <<FK>>
+  * title : VARCHAR(160)
+  text : VARCHAR(500)
+  link : VARCHAR(300)
+  * is_read : BOOL
+  created_at : DATETIME
+}
+
+entity "partner_ads" as partner_ads {
+  * id : INT <<PK>>
+  --
+  * title : VARCHAR(120)
+  description : VARCHAR(500)
+  phone : VARCHAR(40)
+  address : VARCHAR(200)
+  image_url : VARCHAR(400)
+  link : VARCHAR(400)
+  is_active : BOOL
+}
+
+entity "promo_codes" as promo_codes {
+  * id : INT <<PK>>
+  --
+  * code : VARCHAR(50) <<UQ>>
+  * discount_percent : INT
+  is_active : BOOL
+  is_used : BOOL
+  used_by_user_id : INT <<FK>>
+  used_at : DATETIME
+  created_at : DATETIME
+}
+
+entity "gallery_items" as gallery_items {
+  * id : INT <<PK>>
+  --
+  * title : VARCHAR(160)
+  description : VARCHAR(400)
+  * image_url : VARCHAR(400)
+  is_active : BOOL
+  created_at : DATETIME
+}
+
+entity "faq_items" as faq_items {
+  * id : INT <<PK>>
+  --
+  * question : VARCHAR(300)
+  * answer : TEXT
+  position : INT
+  is_active : BOOL
+}
+
+users ||--o{ pets : user_id
+users ||--o{ orders : user_id
+users ||--o{ grooming_requests : user_id
+users ||--o{ reviews : user_id
+users ||--o{ product_reviews : user_id
+users ||--o{ custom_cake_requests : user_id
+users ||--o{ notifications : user_id
+users |o--o{ promo_codes : used_by_user_id
+
+pets |o--o{ grooming_requests : pet_id
+grooming_requests ||--o| reviews : grooming_id (UQ)
+
+categories |o--o{ products : category_id
+products ||--o{ product_images : product_id
+products ||--o{ product_reviews : product_id
+products ||--o{ order_items : product_id
+orders ||--|{ order_items : order_id
+
+note bottom of orders : promo_code хранит строку кода; связь обеспечивается логикой приложения
+@enduml

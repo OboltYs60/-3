@@ -1,0 +1,60 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor #F8FAFC
+  BorderColor #475569
+  DiamondBackgroundColor #FEF3C7
+  DiamondBorderColor #92400E
+}
+
+title Dog Cake v2.2 — диаграмма деятельности: груминг
+
+|Пользователь|
+start
+:Выбрать питомца, услугу, слот и отправить форму;
+
+|Flask|
+:Проверить поля, рабочий график\n(будни, 10:00–20:00) и пересечение интервалов;
+
+if (Проверки пройдены?) then (нет)
+  :Показать ошибку и вернуть форму;
+  stop
+else (да)
+endif
+
+:Создать GroomingRequest\n(status = «Ожидает», duration_hours = 2);
+:Создать Notification клиенту;
+
+|Администратор|
+:Открыть заявку в /admin/grooming;
+
+if (Изменить время или длительность?) then (да)
+  |Flask|
+  :Проверить новый слот и пересечения\n(длительность 2–8 часов);
+  if (Новый интервал свободен?) then (нет)
+    :Показать ошибку администратору;
+    stop
+  else (да)
+    :Сохранить slot и duration_hours;
+    :Уведомить клиента об изменении;
+  endif
+else (нет)
+endif
+
+|Администратор|
+if (Заявка одобрена?) then (нет)
+  :Статус «Отклонена»;
+  :Уведомить клиента;
+  stop
+else (да)
+  :Статус «Подтверждена»;
+endif
+
+:Оказать услугу;
+:Статус «Завершена»;
+
+|Пользователь|
+:Оставить отзыв о груминге после завершения (1–5);
+stop
+@enduml

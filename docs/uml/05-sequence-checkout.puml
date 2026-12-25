@@ -1,0 +1,48 @@
+@startuml
+autonumber
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam sequence {
+  ArrowColor #334155
+  LifeLineBorderColor #94A3B8
+  ParticipantBorderColor #475569
+  ParticipantBackgroundColor #F8FAFC
+}
+
+title Dog Cake v2.2 — диаграмма последовательности: оформление заказа
+
+actor "Покупатель" as U
+boundary "Браузер" as B
+control "Flask: POST /checkout" as F
+control "Корзина (session)" as C
+entity "SQLAlchemy / SQLite" as DB
+control "Уведомления" as N
+
+U -> B : Ввести адрес, телефон, дату и комментарий
+B -> F : POST /checkout и CSRF-токен
+F -> F : Проверить авторизацию и поля формы
+F -> C : cart_details(user)
+C -> DB : Загрузить товары, цены и промокод
+DB --> C : Данные корзины
+C --> F : Позиции, итог и скидка
+F -> F : Проверить остатки, даты и промокод
+
+alt Ошибка валидации
+  F --> B : flash с ошибками
+  B --> U : Показать ошибки, вернуть в корзину
+else Всё корректно
+  opt Промокод применён
+    F -> DB : Проверить PromoCode: активен,\nне использован, первая покупка
+    F -> DB : Пересчитать итог заказа
+  end
+  F -> DB : Создать Order и OrderItem
+  F -> DB : Уменьшить stock, отметить промокод использованным
+  F -> N : Создать Notification
+  F -> DB : db.session.commit()
+  F -> C : Очистить корзину и промокод
+  F --> B : redirect /profile#orders
+  B --> U : Сообщение об успехе; заказ в профиле
+end
+
+note over F, DB : Промокод действует только на лакомства, один раз и только на первую покупку
+@enduml

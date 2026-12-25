@@ -1,0 +1,220 @@
+@startuml
+hide empty members
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam nodesep 16
+skinparam ranksep 24
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #475569
+  ArrowColor #475569
+}
+
+title Dog Cake v2.2 — диаграмма классов предметной области
+
+package "Пользователи и питомцы" {
+  class User {
+    +id : int
+    +email : string
+    +phone : string
+    +password_hash : string
+    +full_name : string
+    +role : string
+    +created_at : datetime
+  }
+  class Pet {
+    +id : int
+    +user_id : int
+    +name : string
+    +species : string
+    +breed : string
+    +age_months : int
+    +weight_kg : float
+    +phone : string
+    +photo_url : string
+  }
+  class Notification {
+    +id : int
+    +user_id : int
+    +title : string
+    +text : string
+    +link : string
+    +is_read : bool
+    +created_at : datetime
+  }
+  class PromoCode {
+    +id : int
+    +code : string
+    +discount_percent : int
+    +is_active : bool
+    +is_used : bool
+    +used_by_user_id : int
+    +used_at : datetime
+    +created_at : datetime
+  }
+  class CustomCakeRequest {
+    +id : int
+    +user_id : int
+    +pet_name : string
+    +filling : string
+    +shape : string
+    +weight_grams : int
+    +inscription : string
+    +decoration : string
+    +preferred_date : date
+    +phone : string
+    +photo_url : string
+    +estimated_price : decimal
+    +status : string
+    +admin_comment : string
+    +created_at : datetime
+  }
+}
+
+package "Каталог и заказы" {
+  class Category {
+    +id : int
+    +name : string
+    +slug : string
+  }
+  class Product {
+    +id : int
+    +category_id : int
+    +name : string
+    +brand : string
+    +description : text
+    +composition : string
+    +weight_info : string
+    +unit : string
+    +price : decimal
+    +discount : int
+    +stock : int
+    +is_featured : bool
+    +is_active : bool
+    +views : int
+    +image_url : string
+    +created_at : datetime
+    --
+    +final_price() : decimal
+    +main_image() : string
+    +visible_reviews() : list
+    +avg_rating() : float
+  }
+  class ProductImage {
+    +id : int
+    +product_id : int
+    +image_url : string
+  }
+  class ProductReview {
+    +id : int
+    +user_id : int
+    +product_id : int
+    +rating : int
+    +text : text
+    +image_url : string
+    +is_hidden : bool
+    +created_at : datetime
+  }
+  class Order {
+    +id : int
+    +user_id : int
+    +created_at : datetime
+    +status : string
+    +total : decimal
+    +address : string
+    +phone : string
+    +comment : text
+    +preferred_date : date
+    +promo_code : string
+    +promo_discount : decimal
+  }
+  class OrderItem {
+    +id : int
+    +order_id : int
+    +product_id : int
+    +qty : int
+    +price : decimal
+    --
+    +line_total() : decimal
+  }
+}
+
+package "Груминг" {
+  class GroomingRequest {
+    +id : int
+    +user_id : int
+    +pet_id : int
+    +pet_name : string
+    +species : string
+    +breed : string
+    +age_months : int
+    +service : string
+    +slot : datetime
+    +duration_hours : int
+    +phone : string
+    +comment : text
+    +status : string
+    +admin_comment : string
+    +created_at : datetime
+    --
+    +ends_at() : datetime
+    +time_range() : string
+  }
+  class Review {
+    +id : int
+    +user_id : int
+    +grooming_id : int
+    +rating : int
+    +text : text
+    +is_hidden : bool
+    +created_at : datetime
+  }
+}
+
+package "Контент и реклама" {
+  class PartnerAd {
+    +id : int
+    +title : string
+    +description : string
+    +phone : string
+    +address : string
+    +image_url : string
+    +link : string
+    +is_active : bool
+  }
+  class GalleryItem {
+    +id : int
+    +title : string
+    +description : string
+    +image_url : string
+    +is_active : bool
+    +created_at : datetime
+  }
+  class FaqItem {
+    +id : int
+    +question : string
+    +answer : text
+    +position : int
+    +is_active : bool
+  }
+}
+
+User "1" -- "0..*" Pet : владеет
+User "1" -- "0..*" Order : оформляет
+User "1" -- "0..*" GroomingRequest : создаёт
+User "1" -- "0..*" CustomCakeRequest : заказывает
+User "1" -- "0..*" Notification : получает
+User "1" -- "0..*" Review : пишет
+User "1" -- "0..*" ProductReview : пишет
+User "0..1" -- "0..*" PromoCode : использовал
+
+Pet "1" -- "0..*" GroomingRequest : для питомца
+GroomingRequest "1" -- "0..1" Review : отзыв о груминге
+Category "0..1" -- "0..*" Product : объединяет
+Product "1" -- "0..*" ProductImage : галерея
+Product "1" -- "0..*" ProductReview : отзывы
+Product "1" -- "0..*" OrderItem : входит в заказ
+Order "1" -- "1..*" OrderItem : содержит
+
+@enduml

@@ -1,0 +1,39 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam node {
+  BackgroundColor #F8FAFC
+  BorderColor #475569
+}
+skinparam artifact {
+  BackgroundColor #EFF6FF
+  BorderColor #475569
+}
+skinparam database {
+  BackgroundColor #ECFDF5
+  BorderColor #047857
+}
+
+title Dog Cake v2.2 — диаграмма развёртывания
+
+node "Компьютер пользователя" as Client {
+  artifact "Браузер\nChrome / Edge / Firefox" as Browser
+}
+
+node "Сервер приложения" as Server {
+  node "Python 3.11+ / Flask 3" as Runtime {
+    artifact "app.py\nFlask + Jinja2 + SQLAlchemy" as App
+    artifact "static/ и templates/" as Assets
+    database "SQLite\ninstance/zooshop.db" as DB
+    folder "static/uploads/\nфото, отзывы, загрузки" as Uploads
+  }
+}
+
+cloud "ВКонтакте" as VK
+
+Browser --> App : HTTP/HTTPS\nlocalhost:5000
+App --> DB : SQLAlchemy / SQLite
+App --> Uploads : чтение и запись файлов
+Browser ..> VK : встроенная лента сообщества
+App ..> VK : ссылки на сообщество
+@enduml
